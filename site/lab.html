@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quant-lab: Model Lab</title>
+<style>
+:root { color-scheme: light; --bg:#ffffff; --ink:#191919; --ink2:#666666; --ink3:#8a8a8a; --rule:#e6e6e6; --panel:#f6f6f4;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --ctx:#c9c9c9; --pos:#257de0; --neg:#ec4647; --mid:#efefef; --good:#0aac23; --bad:#dc3c3d; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg:#191919; --ink:#efefef; --ink2:#9c9c9c; --ink3:#7a7a7a;
+  --rule:#333333; --panel:#222222; --s1:#338ced; --s2:#e76624; --s3:#00a888; --ctx:#4a4a4a; --pos:#338ced; --neg:#eb6263; --mid:#383838; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+a { color: var(--s1); }
+main { max-width: 1180px; margin: 0 auto; padding: 28px 20px 90px; }
+h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 20px; margin: 48px 0 6px; }
+h3 { font-size: 15px; margin: 18px 0 6px; }
+p { margin: 6px 0; }
+.muted { color: var(--ink2); }
+.note { color: var(--ink2); font-size: 13px; }
+.crumb { font-size: 13px; margin-bottom: 14px; }
+.warn { border-left: 3px solid var(--s2); background: var(--panel); padding: 10px 14px; border-radius: 4px; font-size: 14px; margin: 14px 0; }
+.controls { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--rule); padding: 12px 0; margin: 16px 0 0;
+  display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: center; }
+.ctl { display:flex; align-items:center; gap: 10px; font-size: 14px; }
+.ctl label { color: var(--ink2); }
+.ctl output { font-variant-numeric: tabular-nums; min-width: 52px; font-weight: 600; }
+.seg { display:inline-flex; border:1px solid var(--rule); border-radius: 8px; overflow:hidden; }
+.seg button { border:0; background:transparent; color:var(--ink); padding: 6px 12px; font: inherit; font-size: 14px; cursor:pointer; }
+.seg button + button { border-left:1px solid var(--rule); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+input[type=range] { accent-color: var(--s1); width: 150px; }
+.card { border:1px solid var(--rule); border-radius: 10px; padding: 16px 18px; background: var(--bg); }
+.grid2 { display:grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.grid3 { display:grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 860px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+.builder { display:grid; grid-template-columns: 1.15fr 1fr; gap: 22px; margin-top: 12px; }
+@media (max-width: 960px) { .builder { grid-template-columns: 1fr; } }
+.sliders h3 { margin-top: 12px; color: var(--ink2); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.srow { display:grid; grid-template-columns: 170px 1fr 48px; align-items:center; gap: 10px; font-size: 14px; padding: 1px 0; }
+.srow input { width: 100%; }
+.srow output { text-align:right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+.srow.on output { color: var(--ink); font-weight: 600; }
+.presets { display:flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+.presets button { border:1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.presets button:hover { border-color: var(--ink3); }
+.presets button.primary { background: var(--s1); color: #fff; border-color: var(--s1); }
+.tiles { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tile { background: var(--panel); border-radius: 8px; padding: 10px 12px; }
+.tile .k { font-size: 12px; color: var(--ink2); }
+.tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.tile .d { font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.meter { margin-top: 14px; }
+.meter table td, .meter table th { padding: 4px 8px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 13px; }
+th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--ink2); font-weight: 600; cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--bg); }
+thead th.sorted::after { content: " ▾"; }
+thead th.sorted.asc::after { content: " ▴"; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--panel); }
+tbody tr.sel { background: color-mix(in srgb, var(--s3) 16%, transparent); }
+tbody tr.blend td { font-weight: 650; }
+.sw { display:inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.grp { color: var(--ink3); font-size: 11px; margin-left: 6px; }
+.tablewrap { overflow:auto; max-height: 640px; border:1px solid var(--rule); border-radius: 10px; }
+.chart { position: relative; }
+.chart svg { width: 100%; display:block; overflow: visible; }
+.tip { position:absolute; pointer-events:none; background: var(--bg); border:1px solid var(--rule); border-radius:6px; padding:6px 10px; font-size:12px; display:none; box-shadow: 0 2px 10px rgba(0,0,0,.10); z-index: 3; white-space: nowrap; }
+.legend { display:flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin: 6px 0; }
+.legend i { display:inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.heat { display:grid; gap: 2px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.heat div { padding: 4px 3px; text-align: center; border-radius: 3px; }
+.heat .rh { text-align: left; color: var(--ink); background: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.heat .ch { color: var(--ink2); background: transparent; }
+.heatwrap { overflow-x: auto; }
+.badge { display:inline-block; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; color:#fff; }
+.badge.pass { background: var(--good); } .badge.fail { background: var(--bad); }
+.defs dt { font-weight: 600; margin-top: 8px; } .defs dd { margin: 2px 0 0 0; color: var(--ink2); font-size: 14px; }
+.toggle { font-size: 13px; color: var(--ink2); }
+.spin { opacity: .5; pointer-events: none; }
+</style>
+</head>
+<body>
+<main>
+<div class="crumb"><a href="./">← Dashboard</a></div>
+<h1>Model Lab</h1>
+<p class="muted">Every model, ensemble, rule and signal family below uses the same features, the same 5-day label, the same refit cadence, the same risk-based pricing step, and the same costs and next-open fills. The only thing that changes is the signal. Mix them with the sliders and every number on the page recomputes.</p>
+<div class="warn"><b>Read the holdout honestly.</b> Model choices for production were made on the research period only. The holdout is shown for information. Picking whichever strategy happens to look best on the holdout would quietly turn it back into training data. The <i>Optimize on research</i> button shows how big that trap is.</div>
+
+<div class="controls" role="group" aria-label="Global controls">
+  <div class="ctl"><label>Period</label><div class="seg" id="period">
+    <button data-p="research" aria-pressed="true">Research 2010 to mid-2023</button><button data-p="holdout" aria-pressed="false">Holdout</button><button data-p="full" aria-pressed="false">Full</button></div></div>
+  <div class="ctl"><label for="core">SPY core</label><input id="core" type="range" min="0" max="100" step="5" value="65"><output id="coreOut">65%</output></div>
+  <div class="ctl"><label for="slip">Slippage</label><input id="slip" type="range" min="0" max="25" step="1" value="5"><output id="slipOut">5 bps</output></div>
+</div>
+
+<h2>Ensemble builder</h2>
+<p class="muted">Each slider allocates the tactical sleeve to one strategy's sleeve. The blend is a daily-rebalanced portfolio of those sleeves, combined with the SPY core above. Weights are normalized, so only their ratios matter.</p>
+<div class="presets" id="presets">
+  <button data-preset="prod" class="primary">Production (LightGBM)</button>
+  <button data-preset="equal">Equal-weight models</button>
+  <button data-preset="trees">Trees only</button>
+  <button data-preset="linear">Linear only</button>
+  <button data-preset="rules">Rules only</button>
+  <button data-preset="families">All families</button>
+  <button data-preset="naive">No model (naive)</button>
+  <button data-preset="opt">Optimize on research</button>
+</div>
+<div class="builder">
+  <div class="card sliders" id="sliders"></div>
+  <div>
+    <div class="tiles" id="tiles"></div>
+    <div class="card meter">
+      <b>Overfitting meter</b> <span class="note">same blend, both periods</span>
+      <table id="meter"></table>
+      <p class="note" id="meterNote"></p>
+    </div>
+  </div>
+</div>
+
+<h2>What if?</h2>
+<p class="muted">The blend above, re-run across every core weight and every trading cost. Both periods are shown, each relative to SPY in that period, so the market's mood does not move the lines.</p>
+<div class="grid2">
+  <div><h3>Sharpe minus SPY's Sharpe, by core weight</h3><div class="legend"><span><i style="background:var(--s1)"></i>Research</span><span><i style="background:var(--s3)"></i>Holdout</span></div><div class="chart" id="wiCore"></div></div>
+  <div><h3>Excess CAGR vs SPY, by slippage</h3><div class="legend"><span><i style="background:var(--s1)"></i>Research</span><span><i style="background:var(--s3)"></i>Holdout</span></div><div class="chart" id="wiSlip"></div><p class="note" id="wiNote"></p></div>
+</div>
+<p class="note">Dashed lines mark the current slider settings.</p>
+
+<h2>Leaderboard</h2>
+<p class="muted">Every strategy at the current core weight, slippage and period. Click a column to sort, click a row to compare it with your blend in the charts below.</p>
+<div class="tablewrap"><table id="board"></table></div>
+<p class="note">Trade stats, rank IC and hit rate are fixed per strategy (they do not depend on the sliders) and are computed for the research or holdout window; "Full" shows research. DSR is the deflated Sharpe ratio of returns in excess of SPY, adjusted for the number of strategies tried here.</p>
+
+<h2>Growth of 100</h2>
+<div class="legend" id="eqLegend"></div>
+<div class="chart" id="equity"></div>
+<div class="grid2">
+  <div><h3>Drawdown</h3><div class="chart" id="dd"></div></div>
+  <div><h3>Rolling 1-year Sharpe</h3><div class="chart" id="rsharpe"></div></div>
+</div>
+
+<h2>Risk versus return</h2>
+<div class="ctl toggle">x axis: <div class="seg" id="scX"><button data-x="vol" aria-pressed="true">Volatility</button><button data-x="dd" aria-pressed="false">Max drawdown</button><button data-x="te" aria-pressed="false">Tracking error</button></div></div>
+<div class="chart" id="scatter"></div>
+
+<h2>Calendar years: return minus SPY</h2>
+<p class="note">Blue cells beat SPY that year, red cells lagged. Percentage points, at the current core weight.</p>
+<div class="heatwrap"><div class="heat" id="years"></div></div>
+
+<div class="grid2">
+  <div>
+    <h2>Do the scores mean anything?</h2>
+    <p class="note">Selected strategy: average next-5-day return of sleeve ETFs by signal decile (1 = weakest, 10 = strongest), in basis points. A useful signal slopes up.</p>
+    <div class="chart" id="calib"></div>
+  </div>
+  <div>
+    <h2>Rank IC by year</h2>
+    <p class="note">Selected strategy: daily Spearman correlation between its signal and realized 5-day returns, averaged by year. Above zero means it ranked ETFs better than chance.</p>
+    <div class="chart" id="icyear"></div>
+  </div>
+</div>
+
+<h2>How alike are they?</h2>
+<p class="note">Correlation of daily sleeve returns in excess of SPY (active returns), current period. Low correlation is what makes an ensemble worth having.</p>
+<div class="heatwrap"><div class="heat" id="corr"></div></div>
+
+<div class="grid2">
+  <div>
+    <h2>Could it be luck?</h2>
+    <p class="note">Stationary block bootstrap (21-day blocks, 1,000 resamples) of your blend's daily returns minus SPY. Distribution of annualized excess return.</p>
+    <div class="chart" id="boot"></div>
+    <p id="bootNote" class="muted"></p>
+  </div>
+  <div>
+    <h2>Risk-on versus risk-off</h2>
+    <p class="note">Your blend and SPY, split by the regime flag the model saw that day (SPY trend, VIX, credit).</p>
+    <table id="regime"></table>
+  </div>
+</div>
+
+<h2>Definitions</h2>
+<dl class="defs">
+  <dt>Sharpe, Sortino</dt><dd>Annualized mean daily return over its volatility (Sortino: downside deviation). Zero risk-free rate.</dd>
+  <dt>Excess vs SPY, IR, tracking error</dt><dd>CAGR minus SPY's CAGR; information ratio = annualized mean of daily return minus SPY over its volatility (tracking error).</dd>
+  <dt>Calmar</dt><dd>CAGR divided by the absolute maximum drawdown.</dd>
+  <dt>Day win rate, months above SPY</dt><dd>Share of days with a positive return; share of calendar months the portfolio beat SPY, counting only months where it differed from SPY by more than 0.01%.</dd>
+  <dt>Sleeve used</dt><dd>Average share of the sleeve actually invested in non-SPY ETFs. When nothing clears the hurdle, the sleeve sits in SPY, so a low number means the strategy mostly is SPY.</dd>
+  <dt>Trade win rate, beat-SPY rate</dt><dd>A trade is one continuous holding of an ETF in the sleeve. Win: the ETF rose while held. Beat SPY: it rose more than SPY over the same days.</dd>
+  <dt>Profit factor</dt><dd>Sum of winning trade contributions over the sum of losing ones.</dd>
+  <dt>Rank IC, hit rate</dt><dd>Daily Spearman correlation between signal and realized 5-day return across sleeve ETFs; hit rate is how often the signal's sign matched the outcome.</dd>
+  <dt>DSR</dt><dd>Probability that the true information ratio is above zero after deflating for the number of strategies tested, skew and fat tails (Bailey and Lopez de Prado).</dd>
+  <dt>Costs</dt><dd>Slippage (slider) plus a per-ETF half-spread on every traded dollar. Changing slippage re-prices the same trades; it does not re-run the strategy.</dd>
+</dl>
+<p class="note" id="gen"></p>
+</main>
+<script src="lab.js"></script>
+</body>
+</html>

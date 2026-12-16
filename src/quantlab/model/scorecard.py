@@ -45,6 +45,9 @@ class FamilyModel:
         Z = np.nan_to_num(Z, nan=0.0)  # missing feature -> training mean
         if self.kind == "ridge":
             return Z @ self.coef + self.intercept
+        if self.kind == "logistic":
+            # P(up) mapped back to label units: (2p - 1) times the typical label magnitude
+            return (2 * self.booster.predict_proba(Z)[:, 1] - 1) * self.intercept
         return self.booster.predict(Z)
 
 
@@ -74,6 +77,30 @@ def fit_family(X: np.ndarray, y: np.ndarray, cfg: dict) -> FamilyModel | None:
         )
         booster.fit(Z, y)
         return FamilyModel(cols, mean[cols], std[cols], kind, booster=booster)
+    if kind == "logistic":
+        from sklearn.linear_model import LogisticRegression
+
+        clf = LogisticRegression(C=0.05, max_iter=300)
+        clf.fit(Z, (y > 0).astype(int))
+        return FamilyModel(cols, mean[cols], std[cols], kind, booster=clf, intercept=float(np.abs(y).mean()))
+    if kind == "rf":
+        from sklearn.ensemble import RandomForestRegressor
+
+        rf = RandomForestRegressor(
+            n_estimators=40, max_depth=4, min_samples_leaf=200, max_features=0.7, max_samples=0.3,
+            n_jobs=1, random_state=0,
+        )
+        rf.fit(Z, y)
+        return FamilyModel(cols, mean[cols], std[cols], kind, booster=rf)
+    if kind == "mlp":
+        from sklearn.neural_network import MLPRegressor
+
+        mlp = MLPRegressor(
+            hidden_layer_sizes=(16,), alpha=1.0, learning_rate_init=2e-3, batch_size=512, max_iter=40,
+            tol=1e-3, early_stopping=True, validation_fraction=0.15, n_iter_no_change=4, random_state=0,
+        )
+        mlp.fit(Z, y)
+        return FamilyModel(cols, mean[cols], std[cols], kind, booster=mlp)
     raise ValueError(f"unknown model kind {kind}")
 
 

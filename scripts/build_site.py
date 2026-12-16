@@ -150,6 +150,7 @@ img {{ width: 100%; margin-top: 16px; border: 1px solid var(--rule); border-radi
 #chart svg {{ width: 100%; height: 300px; display:block; }}
 #tip {{ position:absolute; pointer-events:none; background: var(--bg); border:1px solid var(--rule); border-radius:6px; padding:6px 10px; font-size:13px; display:none; box-shadow: 0 2px 8px rgba(0,0,0,.08); }}
 .legend span {{ margin-right: 16px; font-size: 13px; }}
+.cta {{ margin: 14px 0 4px; }} .cta a {{ display:inline-block; background: var(--s1); color:#fff; text-decoration:none; padding: 7px 14px; border-radius: 8px; font-weight: 600; margin-right: 10px; }}
 .legend i {{ display:inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; }}
 </style>
 </head>
@@ -157,6 +158,7 @@ img {{ width: 100%; margin-top: 16px; border: 1px solid var(--rule); border-radi
 <main>
 <h1>quant-lab</h1>
 <p class="muted">A daily walk-forward model on 23 liquid ETFs. 65% SPY core, 35% tactical sleeve, retrained every evening, paper traded at the next open. The question it answers honestly: does the sleeve beat just holding SPY?</p>
+<p class="cta"><a href="lab.html">Open the Model Lab →</a> <span class="muted">Compare 18 models, ensembles, rules and signal families; build your own blend with sliders.</span></p>
 <div class="chips"><span>As of {asof}</span><span>Mode: {mode}</span><span>Regime: {regime}</span><span>Updated {updated}</span></div>
 
 <h2>Live record (forward only)</h2>

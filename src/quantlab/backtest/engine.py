@@ -20,6 +20,7 @@ class BacktestResult:
     costs: pd.Series
     turnover: pd.Series       # one-way traded weight per day
     weights: pd.DataFrame     # post-trade weights held over each period
+    traded: pd.DataFrame | None = None  # absolute weight traded per asset per day
 
 
 def simulate(
@@ -38,6 +39,7 @@ def simulate(
     w = np.zeros(m)
     out_ret, out_gross, out_cost, out_turn = np.zeros(n), np.zeros(n), np.zeros(n), np.zeros(n)
     held = np.zeros((n, m))
+    trades = np.zeros((n, m))
     Tv, Rv = T.to_numpy(), R.to_numpy()
     for k in range(n):
         tgt = Tv[k]
@@ -50,6 +52,7 @@ def simulate(
         net = gross - cost
         out_ret[k], out_gross[k], out_cost[k], out_turn[k] = net, gross, cost, traded.sum() / 2
         held[k] = new_w
+        trades[k] = traded
         growth = 1 + gross
         w = new_w * (1 + Rv[k]) / growth if growth > 0 else new_w
     idx = T.index
@@ -59,4 +62,5 @@ def simulate(
         costs=pd.Series(out_cost, idx, name="costs"),
         turnover=pd.Series(out_turn, idx, name="turnover"),
         weights=pd.DataFrame(held, idx, tickers),
+        traded=pd.DataFrame(trades, idx, tickers),
     )

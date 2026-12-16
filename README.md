@@ -73,6 +73,19 @@ What this says so far:
 
 The strategy is paper trading as an **experiment**. Changes from here are tested on research data only, and the live record on the dashboard is the real test.
 
+## Model Lab
+
+**Interactive:** https://aarav-wadhwani.github.io/quant-lab/lab.html · static tables: [reports/lab](reports/lab/)
+
+Eighteen strategies on identical inputs, so the only difference is the signal: five models (ridge, logistic, random forest, LightGBM, a small neural net), four signal-level ensembles (mean, rank average, IC-weighted stacking, trees), three no-learning rules (12-1 momentum, low volatility, 50-day trend), the six signal families on their own, the naive sleeve, SPY and 60/40. The page lets you:
+
+- blend any of them with sliders, change the SPY core weight and the slippage, and switch between research, holdout and full periods; every metric recomputes in the browser
+- compare Sharpe, Sortino, Calmar, drawdown, beta, information ratio, day and month win rates, trade win rate, profit factor, holding period, rank IC, hit rate and a deflated Sharpe ratio that accounts for how many strategies were tried
+- see "what if" curves (Sharpe versus core weight, excess return versus trading cost, with the break-even cost), calendar-year excess returns, a correlation matrix of active returns, signal-decile calibration, IC by year, a block bootstrap of the excess return, and a risk-on / risk-off split
+- press **Optimize on research** to fit blend weights on the research period and watch what happens on the holdout
+
+Rebuild locally with `python scripts/model_lab.py run <model>` for each model, then `python scripts/model_lab.py build`. The `lab` workflow refreshes it every Saturday.
+
 ## Run it yourself
 
 ```bash
