@@ -103,3 +103,30 @@ ch. 16) is to amortize the cost over the expected holding period. The objective 
 
 i.e. cost spread over an assumed 20-session (4-rebalance) hold. Simulated returns still pay the
 full cost on every traded dollar; only the optimizer's penalty changes. Nothing else is altered.
+
+## Result of the pre-registered run (2026-12-16): FAIL
+
+Selected `base|lgbm|te3` (development IR 0.09; 19 of 20 trials had negative development IR, so the
+selection rule picked noise). Validation: IR −0.54, Sharpe 0.59 vs SPY 0.64, PBO 0.52. Diagnosis:
+the combined signal has development IC 0.059 (t 3.2) and the portfolios earn about +1% a year of
+residual (beta-adjusted) return, but the low-risk signals push portfolio beta to the 0.9 floor and
+the resulting beta drag (−1.2% a year in development, −0.8% in validation) cancels it. The
+long-only constraint keeps about a third of the signal (transfer coefficient ≈ 0.36). No optimizer
+fallbacks (1,706 of 1,706 rebalances solved optimally).
+
+## Amendment 2 (committed before it was run; validation has already been seen)
+
+The beta band was a design error: the label and signals are residual, so any active beta is
+unintended market timing (Grinold and Kahn). Two arms, each the **same full 20-trial grid** as before
+(5 combiners × 2 tracking-error budgets × 2 universes), no pruning:
+
+- **Arm A, beta-neutral long-only:** beta to SPY in [0.98, 1.02]; everything else unchanged.
+- **Arm B, 130/30 beta-neutral (research only):** beta in [0.98, 1.02]; short positions allowed in
+  non-SPY ETFs, at most 10% per name and 30% in total; long side at most 130%; borrow cost 50 bps a
+  year on short notional, charged daily in the simulation and in the optimizer objective. Not
+  deployable as is: live trading uses fractional notional orders, which cannot be sold short.
+
+Selection: the trial with the highest development IR among the 40 new trials. **Validation results
+are informational only**, since validation has been seen. PBO and the deflated Sharpe ratio are
+computed over **all 60 trials** run so far. Whatever wins is a candidate for forward paper trading,
+which is the only remaining clean test, and only with the owner's approval.
