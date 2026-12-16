@@ -37,16 +37,16 @@ Every evening after the close it pulls fresh prices and macro data, refits its m
 
 All numbers are after costs, with fills at the next open. Full tables and charts: [research](reports/research/), [holdout](reports/holdout/), [ridge variant](reports/research-ridge/).
 
-**Holdout, 2023-07-03 to 2026-12-15: did not pass.** This window was evaluated exactly once, after every design choice was frozen.
+**Holdout, 2023-07-03 to 2026-12-14: did not pass.** This window was first evaluated once, after every design choice was frozen. It was rerun once more on 2026-12-16 after two accounting bugs were fixed (Corrections 1 and 2 in the [pre-registration log](docs/research/preregistration.md)); nothing about the strategy changed. The original report is kept in [reports/holdout/original](reports/holdout/original/) and what moved, and why, is in [reports/corrections](reports/corrections/).
 
 | | Strategy | Naive sleeve | SPY | 60/40 |
 |---|---:|---:|---:|---:|
-| CAGR | 13.3% | 14.7% | 15.7% | 10.6% |
-| Sharpe | 0.90 | 1.13 | 1.02 | 1.07 |
-| Max drawdown | -19.2% | -16.3% | -19.8% | -11.1% |
-| Excess CAGR vs SPY | -2.4% | -1.0% | 0.0% | -5.1% |
-| Information ratio | -0.71 | -0.40 |  | -0.80 |
-| Cost drag (annual) | 0.4% | 0.0% | 0.0% | 0.0% |
+| CAGR | 14.6% | 15.0% | 16.0% | 10.7% |
+| Sharpe | 0.98 | 1.17 | 1.04 | 1.09 |
+| Max drawdown | -18.6% | -16.0% | -19.8% | -11.1% |
+| Information ratio | -0.42 | -0.38 |  | -0.82 |
+| Excess CAGR vs SPY | -1.4% | -1.0% | 0.0% | -5.3% |
+| Cost drag (annual) | 0.5% | 0.0% | 0.0% | 0.0% |
 
 - FAIL: Information ratio vs SPY > 0.3
 - FAIL: Sharpe beats naive sleeve
@@ -57,18 +57,18 @@ All numbers are after costs, with fills at the next open. Full tables and charts
 
 | | Strategy | Naive sleeve | SPY | 60/40 |
 |---|---:|---:|---:|---:|
-| CAGR | 11.2% | 11.3% | 12.7% | 9.0% |
-| Sharpe | 0.78 | 0.81 | 0.80 | 0.95 |
-| Max drawdown | -26.7% | -29.7% | -32.0% | -22.5% |
-| Excess CAGR vs SPY | -1.6% | -1.4% | 0.0% | -3.8% |
-| Information ratio | -0.48 | -0.62 |  | -0.55 |
-| Cost drag (annual) | 0.6% | 0.0% | 0.0% | 0.0% |
+| CAGR | 10.6% | 10.6% | 12.7% | 9.0% |
+| Sharpe | 0.74 | 0.79 | 0.80 | 0.95 |
+| Max drawdown | -27.1% | -28.7% | -32.0% | -22.5% |
+| Information ratio | -0.63 | -0.74 |  | -0.55 |
+| Excess CAGR vs SPY | -2.1% | -2.1% | 0.0% | -3.8% |
+| Cost drag (annual) | 0.7% | 0.0% | 0.0% | 0.0% |
 
 What this says so far:
 
-- **The model has not beaten SPY, before or after the holdout.** On the holdout it trailed SPY by 2.4% a year and also trailed the naive sleeve, so the signal is not yet adding value over plain diversification.
-- **Diversifying away from SPY cost money in both periods.** Even the model-free naive sleeve lagged SPY (-1.4% and -1.0% a year), because U.S. large caps were the best asset in the universe for most of 2010 to 2026. A sleeve that holds bonds and commodities starts in a hole against that benchmark.
-- **Turnover was the first thing to fix.** A 1-day horizon churned the sleeve at over 2,000% a year and lost 2.7% a year to costs. Moving to a 5-day label, smoothing the signal, and holding names while they stay in the top 12 cut cost drag to about 0.5% a year. LightGBM (refit every 5 sessions) edged out ridge (refit daily) on research data (Sharpe 0.78 vs 0.73) and became the default.
+- **The model has not beaten SPY, before or after the holdout.** On the holdout it trailed SPY by 1.4% a year and also trailed the naive sleeve, so the signal is not yet adding value over plain diversification.
+- **Diversifying away from SPY cost money in both periods.** Even the model-free naive sleeve lagged SPY (-2.1% and -1.0% a year), because U.S. large caps were the best asset in the universe for most of 2010 to 2026. A sleeve that holds bonds and commodities starts in a hole against that benchmark.
+- **Turnover was the first thing to fix.** A 1-day horizon churned the sleeve at over 2,000% a year and lost 2.7% a year to costs. Moving to a 5-day label, smoothing the signal, and holding names while they stay in the top 12 cut cost drag to about 0.5% a year. LightGBM (refit every 5 sessions) was chosen over ridge (refit daily) on research data at Sharpe 0.78 vs 0.73. After Correction 1 and a change in training-row order that LightGBM's random subsampling is sensitive to, the same comparison is 0.74 vs 0.73, with ridge slightly ahead on excess return, so the original preference is within noise (see [Insights](https://aarav-wadhwani.github.io/quant-lab/insights.html#row-order)).
 - **Drawdowns were shallower than SPY's** in both periods, which is the one consistent benefit so far.
 
 The strategy is paper trading as an **experiment**. Changes from here are tested on research data only, and the live record on the dashboard is the real test.

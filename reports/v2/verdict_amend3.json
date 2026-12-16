@@ -1,8 +1,8 @@
 {
   "n_trials_total": 140,
   "pbo_all": {
-    "pbo": 0.10893550893550893,
-    "median_logit": 1.9218125974762532,
+    "pbo": 0.10132090132090132,
+    "median_logit": 2.0557250150625195,
     "n_splits": 12870
   },
   "like_for_like_base_equal_te6": [
@@ -48,15 +48,15 @@
     {
       "horizon": 1,
       "arm": "B",
-      "dev_ir": 0.2841,
-      "dev_excess": 0.0173,
-      "validation_ir": 0.543,
-      "validation_excess": 0.0369,
-      "validation_sharpe": 0.7917,
-      "holdout_seen_ir": -0.3417,
-      "holdout_seen_excess": -0.0262,
-      "dev_turnover": 10.4848,
-      "dev_cost": 0.0066
+      "dev_ir": 0.2757,
+      "dev_excess": 0.0168,
+      "validation_ir": 0.5465,
+      "validation_excess": 0.0371,
+      "validation_sharpe": 0.7925,
+      "holdout_seen_ir": -0.34,
+      "holdout_seen_excess": -0.0261,
+      "dev_turnover": 10.5816,
+      "dev_cost": 0.0067
     },
     {
       "horizon": 5,
@@ -74,24 +74,24 @@
     {
       "horizon": 21,
       "arm": "B",
-      "dev_ir": 0.4901,
-      "dev_excess": 0.0285,
-      "validation_ir": 0.6878,
-      "validation_excess": 0.0459,
-      "validation_sharpe": 0.8163,
-      "holdout_seen_ir": 0.1862,
-      "holdout_seen_excess": 0.0108,
-      "dev_turnover": 1.2848,
+      "dev_ir": 0.5152,
+      "dev_excess": 0.03,
+      "validation_ir": 0.6783,
+      "validation_excess": 0.0454,
+      "validation_sharpe": 0.8157,
+      "holdout_seen_ir": 0.1974,
+      "holdout_seen_excess": 0.0116,
+      "dev_turnover": 1.2845,
       "dev_cost": 0.0008
     }
   ],
   "best_dev_trial_per_horizon": [
     {
       "horizon": 1,
-      "trial": "h1|B|base|ic_weighted|te3",
-      "dev_ir": 0.2962,
-      "validation_ir": 0.3418,
-      "holdout_seen_ir": 0.1763
+      "trial": "h1|B|base|ic_weighted|te6",
+      "dev_ir": 0.2891,
+      "validation_ir": 0.4217,
+      "holdout_seen_ir": 0.1225
     },
     {
       "horizon": 5,
@@ -103,9 +103,9 @@
     {
       "horizon": 21,
       "trial": "h21|B|base|ridge|te6",
-      "dev_ir": 0.6438,
-      "validation_ir": 0.1555,
-      "holdout_seen_ir": -0.5053
+      "dev_ir": 0.5957,
+      "validation_ir": 0.2367,
+      "holdout_seen_ir": -0.4994
     }
   ],
   "note": "Validation and holdout were seen before this amendment: all numbers are informational."

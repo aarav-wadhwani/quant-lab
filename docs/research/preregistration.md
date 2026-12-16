@@ -207,3 +207,13 @@ days of borrow per rebalance at every horizon instead of one rebalance interval 
 simulation's daily borrow accounting was already correct. Fix: charge h days. At h = 5 nothing
 changes, so the frozen paper track and every 5-day result are unaffected. Reruns: arm B at h = 1
 and h = 21, the frozen horizon series, and the Amendment 3 comparison and PBO.
+
+**Result of Corrections 1 and 2 (2026-12-16).** Holdout rerun: still FAIL on the same two gates
+(information ratio -0.42 against the 0.3 required; Sharpe 0.98 below the naive sleeve). Excess
+return vs SPY -1.4% a year, against -2.4% originally. Checking that change found a second
+effect that is not a bug: PR #1's cache fix changed the order of tickers, which changes LightGBM's
+random row subsampling. On identical data, row order alone moved the research excess return from
+-1.56% to -1.97% a year, and Correction 1 then moved it to -2.12%. The original preference for LightGBM
+over ridge is now within that noise. Production is not changed by these results. Correction 2 left
+every 5-day result identical (checked to 0.0) and moved the 1-day and 21-day 130/30 trials slightly;
+full figures in `reports/corrections/`.

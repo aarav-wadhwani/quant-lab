@@ -36,7 +36,9 @@ def load_macro_raw(series: list[str], cache_dir: str | Path, refresh: bool = Tru
         return pd.read_parquet(cache)
     df = pd.concat([fetch_series(s) for s in series], axis=1).sort_index()
     cache.parent.mkdir(parents=True, exist_ok=True)
-    df.to_parquet(cache)
+    tmp = cache.with_suffix(f".{os.getpid()}.tmp")
+    df.to_parquet(tmp)
+    os.replace(tmp, cache)  # atomic: parallel runs never read a half-written file
     return df
 
 

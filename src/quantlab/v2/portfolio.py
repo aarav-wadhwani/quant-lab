@@ -104,7 +104,7 @@ class TEOptimizer:
     """max alpha.w - (cost/amort).|w - w0|  s.t. long-only, fully invested, caps, beta band, TE <= budget."""
 
     def __init__(self, tickers: list[str], te: float, max_w: float, beta_bounds, amort: float = 4.0,
-                 long_short: dict | None = None):
+                 long_short: dict | None = None, hold_days: int = 5):
         n = len(tickers)
         self.tickers = tickers
         self.b = np.array([1.0 if t == BENCH else 0.0 for t in tickers])
@@ -121,7 +121,8 @@ class TEOptimizer:
         obj = self.alpha @ self.w - cp.sum(cp.multiply(self.cost / amort, cp.abs(self.w - self.w0)))
         self.short_ub = cp.Parameter(n, nonneg=True)
         if long_short:
-            obj = obj - long_short["borrow_bps"] / 1e4 / 252 * 5 * cp.sum(self.ws)
+            # borrow paid over one rebalance interval (Correction 2: was fixed at 5 days)
+            obj = obj - long_short["borrow_bps"] / 1e4 / 252 * hold_days * cp.sum(self.ws)
             short_cons = [self.ws <= self.short_ub, cp.sum(self.ws) <= long_short["max_short_total"],
                           cp.sum(self.wl) <= 1 + long_short["max_short_total"]]
         else:
@@ -189,7 +190,8 @@ def simulate(scores: pd.DataFrame, S: dict, panel, cfg: dict, tickers: list[str]
     hs = np.array([costs["half_spread_bps"].get(t, costs["default_half_spread_bps"]) for t in tickers]) / 1e4
     slip = costs["slippage_bps"] / 1e4
     ls = P.get("long_short")
-    opt = TEOptimizer(tickers, te, P["max_weight"], P["beta_bounds"], amort=20 / P.get("label_horizon", 5), long_short=ls)
+    opt = TEOptimizer(tickers, te, P["max_weight"], P["beta_bounds"], amort=20 / P.get("label_horizon", 5), long_short=ls,
+                      hold_days=P.get("label_horizon", 5))
     borrow = ls["borrow_bps"] / 1e4 / 252 if ls else 0.0
     idx = hr.loc[start:].dropna(subset=[BENCH]).index
     rets = np.log(panel.close[tickers]).diff()

@@ -1,0 +1,137 @@
+{
+ "note": "Production backtest under three settings. 'published' is the original run (original code, old engine). 'current_code_old_engine' replays today's code with the pre-correction engine on the same cached data; it differs from 'published' only because PR #1 changed the order of tickers, and so of training rows, which LightGBM's random row subsampling depends on (ridge, which has no randomness, reproduces to 1e-12). The holdout comparison also has one fewer session (cache ends 2026-12-14). 'corrected' is today's code with Correction 1.",
+ "research": {
+  "end": "2023-06-30",
+  "published_end": "2023-06-30",
+  "Strategy": {
+   "published": {
+    "Sharpe": 0.777525373732935,
+    "Excess CAGR vs SPY": -0.015592532716239393,
+    "Information ratio": -0.476213091694197
+   },
+   "current_code_old_engine": {
+    "Sharpe": 0.750336148417987,
+    "Excess CAGR vs SPY": -0.01974898450641338,
+    "Information ratio": -0.5952610777556906
+   },
+   "corrected": {
+    "Sharpe": 0.7419215597051878,
+    "Excess CAGR vs SPY": -0.021209606802879977,
+    "Information ratio": -0.6284122983369904
+   },
+   "old_engine_invested": {
+    "mean": 1.0021579157454932,
+    "min": 0.9217131181816616,
+    "max": 1.0777567011869884
+   }
+  },
+  "Naive sleeve": {
+   "published": {
+    "Sharpe": 0.8100713779563677,
+    "Excess CAGR vs SPY": -0.014436527276324052,
+    "Information ratio": -0.6176553867955212
+   },
+   "current_code_old_engine": {
+    "Sharpe": 0.8100713779563676,
+    "Excess CAGR vs SPY": -0.014436527276324052,
+    "Information ratio": -0.617655386795521
+   },
+   "corrected": {
+    "Sharpe": 0.7915647480357326,
+    "Excess CAGR vs SPY": -0.02091748097437307,
+    "Information ratio": -0.7369894927178102
+   },
+   "old_engine_invested": {
+    "mean": 1.0295876968019972,
+    "min": 0.9767467559884156,
+    "max": 1.1166115217037216
+   }
+  }
+ },
+ "holdout": {
+  "end": "2026-12-14",
+  "published_end": "2026-12-15",
+  "Strategy": {
+   "published": {
+    "Sharpe": 0.9033137904629359,
+    "Excess CAGR vs SPY": -0.02376988001119762,
+    "Information ratio": -0.7094406170690728
+   },
+   "current_code_old_engine": {
+    "Sharpe": 0.9970707991315338,
+    "Excess CAGR vs SPY": -0.011589911255587948,
+    "Information ratio": -0.34306758440796487
+   },
+   "corrected": {
+    "Sharpe": 0.980680456403249,
+    "Excess CAGR vs SPY": -0.014214540367643913,
+    "Information ratio": -0.42078466855306246
+   },
+   "old_engine_invested": {
+    "mean": 1.0060078221601005,
+    "min": 0.9352131880347281,
+    "max": 1.0789004764555576
+   }
+  },
+  "Naive sleeve": {
+   "published": {
+    "Sharpe": 1.126407684087296,
+    "Excess CAGR vs SPY": -0.010198857506203085,
+    "Information ratio": -0.3990618781142896
+   },
+   "current_code_old_engine": {
+    "Sharpe": 1.1461103372122123,
+    "Excess CAGR vs SPY": -0.010558747320074113,
+    "Information ratio": -0.4081240044812628
+   },
+   "corrected": {
+    "Sharpe": 1.1686705371485195,
+    "Excess CAGR vs SPY": -0.010301670377106609,
+    "Information ratio": -0.38052459542967043
+   },
+   "old_engine_invested": {
+    "mean": 1.0136512632599957,
+    "min": 0.9796851658803614,
+    "max": 1.0726441627542629
+   }
+  }
+ },
+ "v2_correction2": [
+  {
+   "horizon": 1,
+   "arm": "B",
+   "dev_ir_before": 0.28405757429235456,
+   "validation_ir_before": 0.543031224855993,
+   "holdout_seen_ir_before": -0.3417090947395989,
+   "dev_turnover_before": 10.484828384984374,
+   "dev_ir_after": 0.2757060618164404,
+   "validation_ir_after": 0.5464670310276437,
+   "holdout_seen_ir_after": -0.3399590442621973,
+   "dev_turnover_after": 10.581649058503583
+  },
+  {
+   "horizon": 5,
+   "arm": "B",
+   "dev_ir_before": 0.5043736463572265,
+   "validation_ir_before": 0.5185599648654251,
+   "holdout_seen_ir_before": -0.19337829557235148,
+   "dev_turnover_before": 3.4623131106442613,
+   "dev_ir_after": 0.5043736463572265,
+   "validation_ir_after": 0.5185599648654251,
+   "holdout_seen_ir_after": -0.19337829557235148,
+   "dev_turnover_after": 3.4623131106442613
+  },
+  {
+   "horizon": 21,
+   "arm": "B",
+   "dev_ir_before": 0.49013948347095204,
+   "validation_ir_before": 0.6877980848360866,
+   "holdout_seen_ir_before": 0.18617999157268977,
+   "dev_turnover_before": 1.2848399771397605,
+   "dev_ir_after": 0.5151816220993848,
+   "validation_ir_after": 0.6782518720021018,
+   "holdout_seen_ir_after": 0.19737359249777736,
+   "dev_turnover_after": 1.2844792661662179
+  }
+ ]
+}

@@ -82,18 +82,41 @@ class AlpacaBroker:
 
 
 def plan_orders(target: pd.Series, positions: dict[str, float], equity: float, deadband: float,
-                min_notional: float = 1.0) -> list[Order]:
-    """Turn target weights into orders, applying the same dead-band as the backtest."""
+                min_notional: float = 1.0, core: str = "SPY") -> list[Order]:
+    """Turn target weights into orders, applying the same dead-band as the backtest.
+
+    Non-core names follow the dead-band. The core then takes whatever keeps the book at its target
+    total (Correction 1), so skipped trades cannot leave the account over- or under-invested. If the
+    core would go negative, every name trades to target.
+    """
+    syms = sorted(set(target.index[target > 0]) | set(positions) | {core})
+    tw = {s: float(target.get(s, 0.0)) for s in syms}
+    mv = {s: float(positions.get(s, 0.0)) for s in syms}
+    new = {}
+    for s in syms:
+        if s == core:
+            continue
+        delta = tw[s] * equity - mv[s]
+        skip = tw[s] > 0 and (abs(delta) / equity <= deadband or abs(delta) < min_notional)
+        new[s] = mv[s] if skip else tw[s] * equity
+    traded_any = any(abs(new[s] - mv[s]) >= min_notional for s in new)
+    core_new = sum(tw.values()) * equity - sum(new.values())
+    if core_new < 0:
+        new = {s: tw[s] * equity for s in new}
+        core_new = tw[core] * equity
+        traded_any = True
+    core_delta = core_new - mv[core]
+    if not traded_any and (abs(core_delta) / equity <= deadband):
+        core_new = mv[core]  # nothing else trades: leave the core alone, as the backtest does
+    new[core] = core_new
     orders = []
-    for sym in sorted(set(target.index[target > 0]) | set(positions)):
-        tw = float(target.get(sym, 0.0))
-        mv = positions.get(sym, 0.0)
-        cw = mv / equity if equity > 0 else 0.0
-        if tw == 0 and mv != 0:
-            orders.append(Order(sym, "close", abs(mv), tw, cw))
+    for s in syms:
+        cw = mv[s] / equity if equity > 0 else 0.0
+        if tw[s] == 0 and mv[s] != 0:
+            orders.append(Order(s, "close", abs(mv[s]), 0.0, cw))
             continue
-        delta = tw * equity - mv
-        if abs(delta) / equity <= deadband or abs(delta) < min_notional:
+        delta = new[s] - mv[s]
+        if abs(delta) < min_notional:
             continue
-        orders.append(Order(sym, "buy" if delta > 0 else "sell", abs(delta), tw, cw))
+        orders.append(Order(s, "buy" if delta > 0 else "sell", abs(delta), tw[s], cw))
     return orders

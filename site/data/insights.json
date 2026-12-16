@@ -6,7 +6,7 @@
    "id": "win-rate",
    "title": "Winning 60% of trades is not skill",
    "claim": "The production model's trades made money 60% of the time, but beat SPY over the same days only 51% of the time.",
-   "body": "A long-only sleeve rides the market, and the market rises on most stretches. The profit factor of 1.51 looks strong for the same reason. Measured against what SPY did while each position was held, the model is a coin flip. In the holdout the beat-SPY rate fell to 44%. This is why every number on the Lab is shown relative to SPY.",
+   "body": "A long-only sleeve rides the market, and the market rises on most stretches. The profit factor of 1.48 looks strong for the same reason. Measured against what SPY did while each position was held, the model is a coin flip. In the holdout the beat-SPY rate fell to 44%. This is why every number on the Lab is shown relative to SPY.",
    "period": "Research 2010 to mid-2023; holdout from July 2023",
    "source": "site/data/lab.json (LightGBM trade stats)",
    "chart": {
@@ -37,8 +37,8 @@
   {
    "id": "not-costs",
    "title": "Most of the gap to SPY comes from not owning SPY, and costs eat most of the model's edge",
-   "claim": "A sleeve with no signal at all trailed SPY by 1.65% a year before costs. The production model beat that no-signal sleeve by 0.70% a year before costs, and then paid 0.64% in trading costs.",
-   "body": "Three things separate the strategy from SPY. First, diversifying into bonds, commodities and sectors cost return over a period when US large caps led almost everything; the naive sleeve shows that drag with no forecasting involved. Second, the model's signal added a little on top of the naive sleeve. Third, trading on that signal cost nearly as much as it earned. On the holdout the edge before costs shrank to +0.18% and costs were 0.41%, leaving the model behind the naive sleeve. The slower, cheaper strategies (the 21-day rebuilds and the v2 portfolios) keep more of their edge. Figures are arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio. Both sleeves are affected by a known dead-band accounting issue that can leave a backtest slightly over-invested (methods, section 19).",
+   "claim": "A sleeve with no signal at all trailed SPY by 2.14% a year before costs. The production model beat that no-signal sleeve by 1.05% a year before costs, and then paid 0.70% in trading costs.",
+   "body": "Three things separate the strategy from SPY. First, diversifying into bonds, commodities and sectors cost return over a period when US large caps led almost everything; the naive sleeve shows that drag with no forecasting involved. Second, the model's signal added a little on top of the naive sleeve. Third, trading on that signal cost nearly as much as it earned. On the holdout the edge before costs shrank to +1.22% and costs were 0.46%, leaving the model behind the naive sleeve. The slower, cheaper strategies (the 21-day rebuilds and the v2 portfolios) keep more of their edge. Figures are arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio.",
    "period": "Research 2010 to mid-2023 (holdout from July 2023 noted)",
    "source": "site/data/lab.json (gross and cost series)",
    "chart": {
@@ -57,32 +57,32 @@
     "rows": [
      {
       "label": "LightGBM",
-      "edge": 0.006982866201413423,
-      "cost": -0.006441893215547704
+      "edge": 0.010477921060070674,
+      "cost": -0.006977791325088344
      },
      {
       "label": "Ridge",
-      "edge": 0.004252697014134273,
-      "cost": -0.006184848392226154
+      "edge": 0.009966971395759715,
+      "cost": -0.0065821327738515845
      },
      {
       "label": "Ensemble: mean",
-      "edge": 0.00018345392226148255,
-      "cost": -0.005222686643109542
+      "edge": 0.0035708689399293267,
+      "cost": -0.005655793833922264
      },
      {
       "label": "Rule: 12-1 momentum",
-      "edge": 0.008306336289752645,
-      "cost": -0.002529966095406363
+      "edge": 0.0134292603180212,
+      "cost": -0.002545580300353359
      },
      {
       "label": "Rule: low volatility",
-      "edge": 0.01267371408127208,
-      "cost": -0.0007538762544169616
+      "edge": 0.017572481289752653,
+      "cost": -0.0007572733568904605
      },
      {
       "label": "v2 130/30, beta 1",
-      "edge": 0.02801444708480565,
+      "edge": 0.03284296595406361,
       "cost": -0.0009280946289752616
      }
     ]
@@ -150,7 +150,7 @@
   {
    "id": "rank-decay",
    "title": "The research leaderboard barely predicts the holdout leaderboard",
-   "claim": "Across 22 sleeve strategies, the rank correlation between research and holdout excess return is 0.24 (p = 0.28). For Sharpe ratio it is -0.17.",
+   "claim": "Across 22 sleeve strategies, the rank correlation between research and holdout excess return is 0.36 (p = 0.10). For Sharpe ratio it is -0.07.",
    "body": "If research results carried real information about the future, the points would line up along a rising diagonal. They scatter. The research leader, v2 130/30, beta 1, went from +1.05% to -0.46% a year. This is exactly the trap the Lab's Optimize on research button demonstrates, and the reason production choices were frozen before the holdout was run. Note that the research v2 portfolios were themselves selected using this research window.",
    "period": "Research 2010 to mid-2023 versus holdout from July 2023",
    "source": "site/data/lab.json",
@@ -162,116 +162,116 @@
     "points": [
      {
       "label": "Ridge",
-      "x": -0.01847471326855124,
-      "y": 0.003800559512195129,
+      "x": -0.017986242137809184,
+      "y": 0.001457061951219509,
       "group": "model"
      },
      {
       "label": "Logistic",
-      "x": -0.02300970222614841,
-      "y": 0.011106111219512195,
+      "x": -0.02480157768551237,
+      "y": 0.008284786829268295,
       "group": "model"
      },
      {
       "label": "Random forest",
-      "x": -0.013677635777385162,
-      "y": -0.017936345853658546,
+      "x": -0.01437519752650177,
+      "y": -0.014352711219512192,
       "group": "model"
      },
      {
       "label": "LightGBM",
-      "x": -0.01600158890459364,
-      "y": -0.011109163902439025,
+      "x": -0.017870951024734984,
+      "y": -0.0129757156097561,
       "group": "model"
      },
      {
       "label": "MLP neural net",
-      "x": -0.03366902803886925,
-      "y": -0.024696071707317066,
+      "x": -0.03442796618374558,
+      "y": -0.024225323414634143,
       "group": "model"
      },
      {
       "label": "Ensemble: mean",
-      "x": -0.02158179461130742,
-      "y": -0.016537151707317066,
+      "x": -0.02345600565371025,
+      "y": -0.015896661951219512,
       "group": "ensemble"
      },
      {
       "label": "Ensemble: rank average",
-      "x": -0.0032749054770318,
-      "y": 0.004068355609756099,
+      "x": -0.0032447886572438134,
+      "y": 0.0040355136585365865,
       "group": "ensemble"
      },
      {
       "label": "Ensemble: IC-weighted",
-      "x": -0.017693086219081278,
-      "y": -0.010220300487804873,
+      "x": -0.019375160989399298,
+      "y": -0.011201256585365848,
       "group": "ensemble"
      },
      {
       "label": "Ensemble: trees",
-      "x": -0.013690442438162542,
-      "y": -0.015987013170731704,
+      "x": -0.014381867067137809,
+      "y": -0.014772926341463407,
       "group": "ensemble"
      },
      {
       "label": "Rule: 12-1 momentum",
-      "x": -0.010766191696113078,
-      "y": 0.015295826341463417,
+      "x": -0.010487400742049473,
+      "y": 0.016044768292682938,
       "group": "rule"
      },
      {
       "label": "Rule: low volatility",
-      "x": -0.004622724063604241,
-      "y": -0.007562919512195122,
+      "x": -0.0045558728268551224,
+      "y": -0.007380526829268291,
       "group": "rule"
      },
      {
       "label": "Rule: 50-day trend",
-      "x": -0.015270201572438158,
-      "y": 0.008677794146341476,
+      "x": -0.015821807385159006,
+      "y": 0.00866675121951219,
       "group": "rule"
      },
      {
       "label": "Family: momentum",
-      "x": -0.02274757473498233,
-      "y": -0.0008820204878048744,
+      "x": -0.023025718992932858,
+      "y": -0.0005163029268292628,
       "group": "family"
      },
      {
       "label": "Family: volatility",
-      "x": -0.02399762014134275,
-      "y": -0.01826250146341463,
+      "x": -0.0253896374204947,
+      "y": -0.01650244536585366,
       "group": "family"
      },
      {
       "label": "Family: volume",
-      "x": -0.032893532915194354,
-      "y": -0.006354579512195126,
+      "x": -0.030275301890459367,
+      "y": -0.00971706878048779,
       "group": "family"
      },
      {
       "label": "Family: cross asset",
-      "x": -0.012970261908127211,
-      "y": -0.008475384878048772,
+      "x": -0.015139168992932864,
+      "y": -0.011034188780487805,
       "group": "family"
      },
      {
       "label": "Family: macro",
-      "x": -0.019101263109540634,
-      "y": -0.002110397560975607,
+      "x": -0.01880168438162544,
+      "y": -0.0003560985365853637,
       "group": "family"
      },
      {
       "label": "Family: curve",
-      "x": -0.01973758611307421,
-      "y": 0.009386139512195127,
+      "x": -0.01941330307420495,
+      "y": 0.013031432195121949,
       "group": "family"
      },
      {
       "label": "Naive sleeve",
-      "x": -0.016676176060070665,
-      "y": -0.008821300975609764,
+      "x": -0.021627702243816257,
+      "y": -0.020792642926829266,
       "group": "baseline"
      },
      {
@@ -385,7 +385,7 @@
   {
    "id": "ic-horizon",
    "title": "Longer horizons won by trading less, not by forecasting better",
-   "claim": "The 21-day rebuilds had the best Sharpe ratio for 14 of 20 Lab strategies on research data, with median turnover 0.33 times the 5-day level. The signals themselves did not get more reliable.",
+   "claim": "The 21-day rebuilds had the best Sharpe ratio for 14 of 20 Lab strategies on research data, with median turnover 0.35 times the 5-day level. The signals themselves did not get more reliable.",
    "body": "Low volatility's rank IC rises from 0.027 at 1 day to 0.064 at 5 days and 0.111 at 21 days. That looks like a signal getting smarter, but it is roughly what any persistent signal does: summing 21 days of a 1-day edge predicts about 0.124 (the 1-day IC times the square root of 21). Meanwhile the evidence weakens, because 21-day windows overlap and there are fewer independent ones: the t-statistic falls from 4.4 at 5 days to 3.7 at 21 days. The gain from a longer horizon is cost, not foresight: the same slow information, traded less often.",
    "period": "Development 2010 to 2017 (IC); research 2010 to mid-2023 (horizon comparison)",
    "source": "reports/v2/signal_diagnostics_dev.csv; site/data/lab_horizons.json",
@@ -527,7 +527,7 @@
   {
    "id": "lazy-winners",
    "title": "Two strategies that look safe are mostly SPY in disguise",
-   "claim": "Ensemble: rank average and Rule: low volatility invest only 3% and 4% of the sleeve on average; the production model invests 80%.",
+   "claim": "Ensemble: rank average and Rule: low volatility invest only 3% and 4% of the sleeve on average; the production model invests 77%.",
    "body": "Their signals rarely clear the risk-based hurdle, so the sleeve falls back to SPY. That keeps them close to the benchmark, with small tracking error and drawdowns much like SPY's. A strategy that rarely acts cannot lose much to SPY, but it is not demonstrating skill either. The Lab's Sleeve used tile exists to catch this.",
    "period": "Research 2010 to mid-2023",
    "source": "site/data/lab.json (sleeve_used)",
@@ -537,51 +537,51 @@
     "rows": [
      {
       "label": "Ensemble: rank average",
-      "v": 0.029684917791066804
+      "v": 0.029682770355263656
      },
      {
       "label": "Rule: low volatility",
-      "v": 0.03835338876949155
+      "v": 0.03821913479611762
      },
      {
       "label": "Rule: 50-day trend",
-      "v": 0.30388049723976823
+      "v": 0.3016047958669231
      },
      {
       "label": "Rule: 12-1 momentum",
-      "v": 0.3091562660530157
+      "v": 0.3082727473732485
      },
      {
       "label": "Ensemble: mean",
-      "v": 0.7563533599108055
+      "v": 0.7305857624147911
      },
      {
       "label": "Ridge",
-      "v": 0.7565865604081518
+      "v": 0.7342337477031685
      },
      {
       "label": "Ensemble: IC-weighted",
-      "v": 0.7747032687528721
+      "v": 0.74634196591902
      },
      {
       "label": "Ensemble: trees",
-      "v": 0.7820577883391754
-     },
-     {
-      "label": "MLP neural net",
-      "v": 0.7867436944307424
+      "v": 0.7553491052908944
      },
      {
       "label": "Random forest",
-      "v": 0.7972993952159259
+      "v": 0.76328799145696
      },
      {
-      "label": "LightGBM",
-      "v": 0.8032326102214249
+      "label": "MLP neural net",
+      "v": 0.7641817525220967
      },
      {
       "label": "Logistic",
-      "v": 0.8037899727990211
+      "v": 0.7745892554448774
+     },
+     {
+      "label": "LightGBM",
+      "v": 0.7746358942472974
      }
     ]
    }
@@ -596,13 +596,35 @@
    "chart": null
   },
   {
-   "id": "holdout-sharpe",
-   "title": "On the holdout, the strategy got better and fell further behind",
-   "claim": "Production's Sharpe ratio rose from 0.78 in research to 0.90 on the holdout, while its shortfall to SPY widened from 1.6% to 2.4% a year.",
-   "body": "SPY itself had an unusually strong run from mid-2023. Every diversified strategy looks better in absolute terms in a bull market and worse in relative terms. Judging a strategy by its own Sharpe ratio would have called this an improvement. The naive sleeve, which has no signal at all, beat production on Sharpe in both periods (0.81 and 1.13).",
-   "period": "Research 2010 to mid-2023 versus holdout from July 2023 (run once)",
-   "source": "reports/research/summary.json; reports/holdout/summary.json",
-   "chart": null
+   "id": "row-order",
+   "title": "Shuffling the training rows moved the result as much as a real design change",
+   "claim": "Same model, same data, same settings: after a fix that only changed the order of ETFs in memory, the production model's research excess return over SPY moved from -1.56% to -1.97% a year, and its holdout figure by +1.2%.",
+   "body": "LightGBM trains each tree on a random 80% of rows. The random draw is fixed by a seed, but which rows it picks depends on their order, so reordering the ETFs is equivalent to a different seed. The naive sleeve, which uses no model, matched to every digit, and ridge regression, which has no randomness, matched to twelve decimal places; only the randomized model moved. The practical lesson: a single backtest of a randomized model is one draw from a distribution, and differences of this size between two strategies can be noise. A fair comparison would average several seeds. The original choice of LightGBM over ridge rested on a research Sharpe of 0.78 against 0.73; after Correction 1 and the new row order it is 0.74 against 0.73, with ridge slightly ahead on excess return. (The holdout comparison also includes one fewer trading day; the research comparison is on identical data.)",
+   "period": "Research 2010 to mid-2023 (identical data); holdout from July 2023",
+   "source": "reports/corrections/attribution.json",
+   "chart": {
+    "type": "bars",
+    "unit": "pct",
+    "diverging": true,
+    "rows": [
+     {
+      "label": "Research, original row order",
+      "v": -0.015592532716239393
+     },
+     {
+      "label": "Research, new row order",
+      "v": -0.01974898450641338
+     },
+     {
+      "label": "Holdout, original row order",
+      "v": -0.02376988001119762
+     },
+     {
+      "label": "Holdout, new row order",
+      "v": -0.011589911255587948
+     }
+    ]
+   }
   },
   {
    "id": "breadth",
@@ -616,7 +638,7 @@
   {
    "id": "pbo",
    "title": "Testing more strategies made the overfitting score better, not worse",
-   "claim": "The probability of backtest overfitting fell from 0.52 (20 trials) to 0.15 (60) and 0.11 (140).",
+   "claim": "The probability of backtest overfitting fell from 0.52 (20 trials) to 0.15 (60) and 0.10 (140).",
    "body": "PBO asks: if you pick the best trial on one half of the history, how often does it land in the bottom half on the other? It falls when the trial set contains strategies that are consistently good, not when there are fewer trials. The later amendments added trials that share a real, persistent structure (beta held at 1), so the best ones stayed good out of sample. The deflated Sharpe ratio moves the other way: it charges for every extra trial, which is why the chosen portfolio's development DSR was only 0.14. One caveat weakens the good news: Amendment 2 was designed after the validation results had been seen, and validation is inside the sample PBO splits, so the lower score is not clean evidence.",
    "period": "2010 to mid-2023 (CSCV with 16 blocks)",
    "source": "reports/v2/verdict.json, verdict_amend2.json, verdict_amend3.json",
@@ -636,7 +658,7 @@
      },
      {
       "label": "Amendment 3 (140 trials)",
-      "v": 0.10893550893550893
+      "v": 0.10132090132090132
      }
     ]
    }

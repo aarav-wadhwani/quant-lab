@@ -71,16 +71,16 @@ Note: `scripts/research_v2.py` assigns daily returns to the month of the decisio
 
 Every Lab strategy was rebuilt at each horizon: models retrained on that label, with the cost hurdle and
 signal smoothing set to the same horizon. The v2 grid was rerun at each horizon (140 trials in total,
-PBO 0.11). Validation and holdout had already been seen, so none of this selects anything.
+PBO 0.10). Figures below include Corrections 1 and 2 (see `reports/corrections`). Validation and holdout had already been seen, so none of this selects anything.
 Production and the paper track stay at 5 days.
 
 **Model Lab, 20 strategies at a 65% SPY core** (excluding SPY, 60/40 and the naive sleeve):
 
 | Horizon | Best research Sharpe | Best holdout Sharpe | Median turnover / yr (models and families) | Median cost drag / yr |
 |---|---:|---:|---:|---:|
-| 1 day | 3 of 20 | 0 of 20 | 18.6× | 1.14% |
-| 5 days | 3 of 20 | 2 of 20 | 9.8× | 0.61% |
-| 21 days | **14 of 20** | **18 of 20** | 2.9× | 0.18% |
+| 1 day | 3 of 20 | 0 of 20 | 18.8× | 1.15% |
+| 5 days | 3 of 20 | 1 of 20 | 10.5× | 0.66% |
+| 21 days | **14 of 20** | **19 of 20** | 3.5× | 0.22% |
 
 The longer horizon wins mostly by trading less: the signals are slow (momentum, low risk), so a
 1-day label pays daily costs for information that changes monthly. The longer horizon still doesn't
@@ -91,14 +91,16 @@ against 3 of 20 at 1 day.
 
 | Arm | Horizon | Dev IR | Validation IR | Holdout IR (seen) | Turnover / yr |
 |---|---|---:|---:|---:|---:|
-| 130/30, beta 1 | 1 day | 0.28 | 0.54 | −0.34 | 10.5× |
-| 130/30, beta 1 | 5 days | **0.50** | 0.52 | −0.19 | 3.5× |
-| 130/30, beta 1 | 21 days | 0.49 | **0.69** | **+0.19** | 1.3× |
+| 130/30, beta 1 | 1 day | 0.28 | 0.55 | −0.34 | 10.6× |
+| 130/30, beta 1 | 5 days | 0.50 | 0.52 | −0.19 | 3.5× |
+| 130/30, beta 1 | 21 days | **0.52** | **0.68** | **+0.20** | 1.3× |
 | Long-only, beta 1 | 1 day | −0.19 | −0.00 | +0.09 | 5.9× |
 | Long-only, beta 1 | 5 days | 0.22 | 0.07 | +0.22 | 1.3× |
 | Long-only, beta 1 | 21 days | −0.45 | 0.39 | +0.68 | 0.3× |
 
-The 21-day 130/30 is the only v2 portfolio with a positive IR in all three periods. Development alone,
-however, still picks 5 days by a hair (0.50 vs 0.49), so under the rules the frozen paper track stays
-at 5 days. Judging the 21-day version fairly would need its own forward test, not a switch made on
-results already seen.
+The 21-day 130/30 is the only v2 portfolio with a positive IR in all three periods, and after
+Correction 2 it also edges out the 5-day version on development data (0.52 vs 0.50). That does not
+change the paper track: Amendment 3 says no horizon may be chosen from these results, because
+validation and holdout had already been seen. (An earlier version of this section said the paper
+track stays at 5 days because development favoured 5 days; that was the wrong reason.) Judging the
+21-day version fairly would need its own forward test.
