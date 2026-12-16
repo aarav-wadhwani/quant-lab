@@ -173,8 +173,9 @@ def run_daily(cfg: dict, dry_run: bool = False, require_today: bool = True,
                 ["date"])
 
     shadow = shadow_record(panel, cfg)
-    DAILY.mkdir(parents=True, exist_ok=True)
-    (DAILY / f"{ds}.md").write_text(daily_report(asof, regime, target, table, conviction, weights, mode, submitted))
+    if log:
+        DAILY.mkdir(parents=True, exist_ok=True)
+        (DAILY / f"{ds}.md").write_text(daily_report(asof, regime, target, table, conviction, weights, mode, submitted))
     latest = {
         "date": ds,
         "mode": mode,
