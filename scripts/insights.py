@@ -78,9 +78,10 @@ def build() -> dict:
 
     # 1. Win rate is mostly the market
     r, h = st["research"], st["holdout"]
+    assert r["win_rate"] > 0.55 and r["beat_spy_rate"] < 0.55, "win-rate insight no longer holds"
     out.append({
         "id": "win-rate",
-        "title": "Winning 60% of trades is not skill",
+        "title": f"Winning {pct(r['win_rate'], 0)} of trades is not skill",
         "claim": f"The production model's trades made money {pct(r['win_rate'], 0)} of the time, but beat SPY over the same days only {pct(r['beat_spy_rate'], 0)} of the time.",
         "body": ("A long-only sleeve rides the market, and the market rises on most stretches. "
                  f"The profit factor of {r['profit_factor']:.2f} looks strong for the same reason. Measured against what SPY did while each "
@@ -95,20 +96,29 @@ def build() -> dict:
                            {"label": "Trades that beat SPY (holdout)", "v": h["beat_spy_rate"]}]},
     })
 
-    # 2. It is not the costs
-    keys = [prod, "ridge", "ens_mean", "rule_momentum", "naive", "v2_13030"]
-    rows = [{"label": L.label(k), "gross": L.excess(k, "research", "gross"), "net": L.excess(k, "research")} for k in keys if k in L.S]
-    g_prod = next(x for x in rows if x["label"] == L.label(prod))
+    # 2. Decompose the shortfall: owning non-SPY assets at all, the signal's edge over naive, then costs
+    def parts(k, p):
+        return {"edge": L.excess(k, p, "gross") - L.excess("naive", p, "gross"), "cost": L.excess(k, p) - L.excess(k, p, "gross")}
+    naive_lag = {p: L.excess("naive", p, "gross") for p in ("research", "holdout")}
+    pr, ph = parts(prod, "research"), parts(prod, "holdout")
+    assert naive_lag["research"] < 0 and pr["edge"] > 0 and -pr["cost"] > 0.5 * pr["edge"], "decomposition insight no longer holds"
+    keys = [prod, "ridge", "ens_mean", "rule_momentum", "rule_lowvol", "v2_13030"]
     out.append({
         "id": "not-costs",
-        "title": "Trading costs are not why it lags",
-        "claim": f"Before any costs, the production model still trailed SPY by {pct(-g_prod['gross'], 2)} a year. Costs added another {pct(g_prod['gross'] - g_prod['net'], 2)}.",
-        "body": ("The usual story is that a good signal gets eaten by trading costs. Here the signal itself does not add return over SPY, so cheaper "
-                 "execution could not have fixed it. Of the strategies shown, only the research v2 130/30 portfolio is ahead of SPY before costs, "
-                 "and it trades the least. Figures are arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio."),
-        "period": "Research 2010 to mid-2023",
+        "title": "Most of the gap to SPY comes from not owning SPY, and costs eat most of the model's edge",
+        "claim": (f"A sleeve with no signal at all trailed SPY by {pct(-naive_lag['research'], 2)} a year before costs. The production model beat that "
+                  f"no-signal sleeve by {pct(pr['edge'], 2)} a year before costs, and then paid {pct(-pr['cost'], 2)} in trading costs."),
+        "body": ("Three things separate the strategy from SPY. First, diversifying into bonds, commodities and sectors cost return over a period "
+                 "when US large caps led almost everything; the naive sleeve shows that drag with no forecasting involved. Second, the model's "
+                 "signal added a little on top of the naive sleeve. Third, trading on that signal cost nearly as much as it earned. On the holdout "
+                 f"the edge before costs shrank to {pct(ph['edge'], 2, True)} and costs were {pct(-ph['cost'], 2)}, leaving the model behind the "
+                 "naive sleeve. The slower, cheaper strategies (the 21-day rebuilds and the v2 portfolios) keep more of their edge. Figures are "
+                 "arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio. Both sleeves are affected by a known dead-band accounting "
+                 "issue that can leave a backtest slightly over-invested (methods, section 19)."),
+        "period": "Research 2010 to mid-2023 (holdout from July 2023 noted)",
         "source": "site/data/lab.json (gross and cost series)",
-        "chart": {"type": "grouped", "unit": "pct", "series": [["gross", "Before costs"], ["net", "After costs"]], "rows": rows},
+        "chart": {"type": "grouped", "unit": "pct", "series": [["edge", "Edge over the naive sleeve, before costs"], ["cost", "Trading costs"]],
+                  "rows": [{"label": L.label(k), **parts(k, "research")} for k in keys if k in L.S]},
     })
 
     # 3. Simple averaging beat machine learning
@@ -127,6 +137,7 @@ def build() -> dict:
                 n += 1
                 w += int(g.loc["equal", per] > g.loc[ml, per])
         wins[per] = (w, n)
+    assert all(w > 0.75 * n for w, n in wins.values()), "equal-vs-ML insight no longer holds"
     comb = T.groupby("combiner")[["dev_ir", "validation_ir", "holdout_seen_ir", "dev_turnover"]].mean()
     names = {"equal": "Equal weight", "ic_weighted": "IC-weighted", "category": "Category average", "ridge": "Ridge (ML)", "lgbm": "LightGBM (ML)"}
     out.append({
@@ -153,6 +164,7 @@ def build() -> dict:
     rho_x = spearmanr([p["x"] for p in pts], [p["y"] for p in pts])
     rho_s = spearmanr([L.sharpe(k, "research") for k in ks], [L.sharpe(k, "holdout") for k in ks])
     best = max(pts, key=lambda p: p["x"])
+    assert abs(rho_x.statistic) < 0.4 and abs(rho_s.statistic) < 0.4, "rank-decay insight no longer holds"
     out.append({
         "id": "rank-decay",
         "title": "The research leaderboard barely predicts the holdout leaderboard",
@@ -171,13 +183,14 @@ def build() -> dict:
     sd = pd.read_csv(V2 / "signal_diagnostics_dev.csv").sort_values("IC_5d")
     top = sd.iloc[-1]
     rev = sd.set_index("signal").loc["resid_rev_5"]
+    assert top["signal"] == "low_vol" and rev["IC_5d"] < 0.01, "signal-ic insight no longer holds"
     out.append({
         "id": "signal-ic",
         "title": "Calm beats exciting; short-term reversal does nothing",
         "claim": (f"The strongest of 18 signals was simply owning low-volatility ETFs (5-day rank IC {top['IC_5d']:.3f}, t = {top['t_5d']:.1f}). "
-                  f"Five-day reversal, a staple of high-frequency equity trading, had an IC of {rev['IC_5d']:.3f}."),
+                  f"Five-day reversal, a classic statistical-arbitrage signal in single stocks, had an IC of {rev['IC_5d']:.3f}."),
         "body": ("Low volatility, betting against beta and avoiding lottery-like assets all point the same way: calmer ETFs earned more per unit "
-                 "of risk than their market exposure implied. Reversal works in single stocks because of liquidity provision across thousands of names; "
+                 "of risk than their market exposure implied. Reversal profits in single stocks are usually attributed to supplying liquidity across thousands of names; "
                  "broad ETFs are too diversified and too liquid for it to show up at a weekly horizon. Value (5-year reversal) and carry were "
                  "negative over the development window. Rank IC is the daily correlation between a signal's ranking and the next 5 days' "
                  "residual returns (return minus beta times SPY)."),
@@ -194,20 +207,23 @@ def build() -> dict:
     n21 = sum(max(("1", "5", "21"), key=lambda h: r[h]["research"]["sharpe"]) == "21" for r in hz)
     to_ratio = float(np.median([r["21"]["research"]["turnover"] / r["5"]["research"]["turnover"] for r in hz if r["5"]["research"]["turnover"] > 0.5]))
     sdi = sd.set_index("signal")
+    lv = sdi.loc["low_vol"]
+    sqrt_bench = lv["IC_1d"] * np.sqrt(21)
+    assert lv["t_21d"] < lv["t_5d"] and lv["IC_21d"] <= 1.2 * sqrt_bench and n21 > len(hz) / 2, "ic-horizon insight no longer holds"
     out.append({
         "id": "ic-horizon",
-        "title": "Slow signals look three to four times smarter over a month than over a day",
-        "claim": (f"Low volatility's rank IC rises from {sdi.loc['low_vol', 'IC_1d']:.3f} at 1 day to {sdi.loc['low_vol', 'IC_5d']:.3f} at 5 days "
-                  f"and {sdi.loc['low_vol', 'IC_21d']:.3f} at 21 days."),
-        "body": ("These signals describe slow traits (how risky an ETF is, its 12-month trend), so their information plays out over weeks. "
-                 "A 1-day label asks them a question they cannot answer and then pays daily trading costs for the attempt. That is why the 21-day "
-                 f"rebuilds had the best Sharpe ratio for {n21} of {len(hz)} Lab strategies on research data, mostly by trading less (median turnover "
-                 f"{to_ratio:.2f} times the 5-day level). "
-                 "Longer-horizon ICs have fewer independent observations, so their t-statistics do not grow as fast as the ICs."),
-        "period": "Development 2010 to 2017 (IC); research and holdout (horizon comparison)",
+        "title": "Longer horizons won by trading less, not by forecasting better",
+        "claim": (f"The 21-day rebuilds had the best Sharpe ratio for {n21} of {len(hz)} Lab strategies on research data, with median turnover "
+                  f"{to_ratio:.2f} times the 5-day level. The signals themselves did not get more reliable."),
+        "body": (f"Low volatility's rank IC rises from {lv['IC_1d']:.3f} at 1 day to {lv['IC_5d']:.3f} at 5 days and {lv['IC_21d']:.3f} at 21 days. "
+                 f"That looks like a signal getting smarter, but it is roughly what any persistent signal does: summing 21 days of a 1-day edge "
+                 f"predicts about {sqrt_bench:.3f} (the 1-day IC times the square root of 21). Meanwhile the evidence weakens, because 21-day "
+                 f"windows overlap and there are fewer independent ones: the t-statistic falls from {lv['t_5d']:.1f} at 5 days to {lv['t_21d']:.1f} "
+                 "at 21 days. The gain from a longer horizon is cost, not foresight: the same slow information, traded less often."),
+        "period": "Development 2010 to 2017 (IC); research 2010 to mid-2023 (horizon comparison)",
         "source": "reports/v2/signal_diagnostics_dev.csv; site/data/lab_horizons.json",
         "chart": {"type": "grouped", "unit": "num3", "series": [["h1", "1 day"], ["h5", "5 days"], ["h21", "21 days"]], "yLabel": "Rank IC",
-                  "rows": [{"label": s, "h1": float(sdi.loc[s, "IC_1d"]), "h5": float(sdi.loc[s, "IC_5d"]), "h21": float(sdi.loc[s, "IC_21d"])} for s in pick]},
+                  "rows": [{"label": s_, "h1": float(sdi.loc[s_, "IC_1d"]), "h5": float(sdi.loc[s_, "IC_5d"]), "h21": float(sdi.loc[s_, "IC_21d"])} for s_ in pick]},
     })
 
     # 7. Risk-off days
@@ -223,6 +239,7 @@ def build() -> dict:
     s, g = L.cut(L.spy, "research"), L.cut(reg, "research")
     a, b = s[g == -1], s[g == 1]
     t = (a.mean() - b.mean()) / np.sqrt(a.var() / (len(a) / 5) + b.var() / (len(b) / 5))
+    assert off["ret"] >= on["ret"] and abs(off["sharpe"] - on["sharpe"]) < 0.25 and off["vol"] > on["vol"], "risk-off insight no longer holds"
     out.append({
         "id": "risk-off",
         "title": "The risk-off alarm did not mark bad times to own stocks",
@@ -251,6 +268,7 @@ def build() -> dict:
     n_neg = int((t0["dev_ir"] < 0).sum())
     e_dev, e_val = split(eq, "dev"), split(eq, "validation")
     s_val = split(sel, "validation")
+    assert e_dev[0] > 0 and e_val[0] > 0 and e_dev[1] < 0 and e_val[1] < 0 and s_val[0] < 0, "beta-drag insight no longer holds"
     out.append({
         "id": "beta-drag",
         "title": "The first research run failed twice: a noisy pick, and alpha hidden by beta",
@@ -273,13 +291,14 @@ def build() -> dict:
     # 9. Strategies that barely trade
     used = {k: L.S[k]["static"]["research"].get("sleeve_used") for k in L.S if L.S[k]["group"] in ("model", "ensemble", "rule")}
     lazy = sorted([k for k, v in used.items() if v is not None], key=lambda k: used[k])
+    assert used[lazy[1]] < 0.10 and used[prod] > 0.5, "sleeve-used insight no longer holds"
     out.append({
         "id": "lazy-winners",
-        "title": "Two of the best-looking sleeves are mostly SPY in disguise",
+        "title": "Two strategies that look safe are mostly SPY in disguise",
         "claim": (f"{L.label(lazy[0])} and {L.label(lazy[1])} invest only {pct(used[lazy[0]], 0)} and {pct(used[lazy[1]], 0)} of the sleeve on average; "
                   f"the production model invests {pct(used[prod], 0)}."),
-        "body": ("Their signals rarely clear the risk-based hurdle, so the sleeve falls back to SPY. That makes them look safe and close to the "
-                 "benchmark, which flatters their Sharpe ratio and drawdown. A strategy that rarely acts cannot lose much to SPY, but it is "
+        "body": ("Their signals rarely clear the risk-based hurdle, so the sleeve falls back to SPY. That keeps them close to the benchmark, "
+                 "with small tracking error and drawdowns much like SPY's. A strategy that rarely acts cannot lose much to SPY, but it is "
                  "not demonstrating skill either. The Lab's Sleeve used tile exists to catch this."),
         "period": "Research 2010 to mid-2023",
         "source": "site/data/lab.json (sleeve_used)",
@@ -289,6 +308,9 @@ def build() -> dict:
     # 10. 60/40
     sf = {p: (L.sharpe("sixty_forty", p), L.cagr_excess("sixty_forty", p)) for p in ("research", "holdout")}
     spy_sh = {p: L.sharpe("spy", p) for p in ("research", "holdout")}
+    allk = [k for k in L.S if k != "spy"]
+    assert max(allk, key=lambda k: L.sharpe(k, "research")) == "sixty_forty", "60/40 is no longer the top research Sharpe"
+    assert min(allk, key=lambda k: L.cagr_excess(k, "research")) == "sixty_forty", "60/40 no longer has the worst research excess"
     out.append({
         "id": "sixty-forty",
         "title": "The highest Sharpe ratio on the board loses the most to SPY",
@@ -305,6 +327,8 @@ def build() -> dict:
     # 11. Higher Sharpe, worse result
     hs = json.loads((REP / "holdout" / "summary.json").read_text())["stats"]
     rs = json.loads((REP / "research" / "summary.json").read_text())["stats"]
+    assert hs["Strategy"]["Sharpe"] > rs["Strategy"]["Sharpe"] and hs["Strategy"]["Excess CAGR vs SPY"] < rs["Strategy"]["Excess CAGR vs SPY"]
+    assert all(x["Naive sleeve"]["Sharpe"] > x["Strategy"]["Sharpe"] for x in (rs, hs))
     out.append({
         "id": "holdout-sharpe",
         "title": "On the holdout, the strategy got better and fell further behind",
@@ -319,25 +343,38 @@ def build() -> dict:
         "chart": None,
     })
 
-    # 12. 18 signals, ~7 bets
+    # 12. 18 signals, ~7 bets; and the breadth puzzle
     c = pd.read_csv(V2 / "signal_correlation_dev.csv", index_col=0).to_numpy()
     ev = np.linalg.eigvalsh(c)
+    bb = {}
+    for per in ("dev_ir", "validation_ir", "holdout_seen_ir"):
+        w = n = 0
+        for _, g in T.groupby(["arm", "combiner", "te_budget"]):
+            g = g.set_index("universe")
+            n += 1
+            w += int(g.loc["base", per] > g.loc["broad", per])
+        bb[per] = (w, n)
     out.append({
         "id": "breadth",
-        "title": "Eighteen signals are really about seven",
-        "claim": f"The correlation structure of the 18 signals implies {ev.sum() ** 2 / (ev ** 2).sum():.1f} independent bets; the largest common factor alone explains {pct(ev.max() / ev.sum(), 0)} of their variation.",
+        "title": "Eighteen signals are really about seven, and more ETFs made results worse",
+        "claim": (f"The correlation structure of the 18 signals implies {ev.sum() ** 2 / (ev ** 2).sum():.1f} independent bets; the largest "
+                  f"common factor alone explains {pct(ev.max() / ev.sum(), 0)} of their variation."),
         "body": ("Momentum over 3, 12 and 12-minus-1 months, trend and 52-week highs largely say the same thing, and so do the four low-risk signals. "
                  "Grinold's fundamental law says skill scales with the square root of independent bets, so adding a sixth momentum variant adds "
-                 "almost nothing. Adding 30 more ETFs (the broad universe) helped less than expected for a related reason: base beat broad in 26 of 30 "
-                 "like-for-like trials in development and validation, though only 14 of 30 on the holdout."),
-        "period": "Development 2010 to 2017",
-        "source": "reports/v2/signal_correlation_dev.csv; reports/v2/trials*.csv",
+                 "almost nothing. The same law predicts that more assets should help, and here it did not: adding 30 ETFs raised the effective "
+                 "number of independent assets from 9.7 to 12.8 (docs/research/firm-methods.md), yet the original universe beat the broad one in "
+                 f"{bb['dev_ir'][0]} of {bb['dev_ir'][1]} like-for-like trials in development and {bb['validation_ir'][0]} of {bb['validation_ir'][1]} "
+                 f"in validation (only {bb['holdout_seen_ir'][0]} of {bb['holdout_seen_ir'][1]} on the holdout). The law assumes the signal is "
+                 "equally good on every asset; a likely reading is that these signals were weaker, or costlier to trade, on the added funds."),
+        "period": "Development 2010 to 2017; validation 2018 to mid-2023; holdout noted",
+        "source": "reports/v2/signal_correlation_dev.csv; reports/v2/trials*.csv; docs/research/firm-methods.md",
         "chart": None,
     })
 
     # 13. Overfitting control
     v2 = json.loads((V2 / "verdict_amend2.json").read_text())
     v3 = json.loads((V2 / "verdict_amend3.json").read_text())
+    assert v1["pbo"]["pbo"] > v2["pbo_all_60"]["pbo"] > v3["pbo_all"]["pbo"], "PBO path no longer falls"
     out.append({
         "id": "pbo",
         "title": "Testing more strategies made the overfitting score better, not worse",
@@ -347,7 +384,8 @@ def build() -> dict:
                  "It falls when the trial set contains strategies that are consistently good, not when there are fewer trials. The later "
                  "amendments added trials that share a real, persistent structure (beta held at 1), so the best ones stayed good out of sample. "
                  "The deflated Sharpe ratio moves the other way: it charges for every extra trial, which is why the chosen portfolio's "
-                 f"development DSR was only {v2['dsr_dev_n60']:.2f}."),
+                 f"development DSR was only {v2['dsr_dev_n60']:.2f}. One caveat weakens the good news: Amendment 2 was designed after the "
+                 "validation results had been seen, and validation is inside the sample PBO splits, so the lower score is not clean evidence."),
         "period": "2010 to mid-2023 (CSCV with 16 blocks)",
         "source": "reports/v2/verdict.json, verdict_amend2.json, verdict_amend3.json",
         "chart": {"type": "bars", "unit": "num", "ref": 0.5, "refLabel": "coin flip",
