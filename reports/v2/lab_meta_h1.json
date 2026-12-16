@@ -1,0 +1,12 @@
+{
+  "v2_longonly": {
+    "label": "v2 long-only, beta 1 (1-day)",
+    "trial": "h1|A|base|equal|te6",
+    "desc": "Research v2 arm A frozen configuration rebuilt at a 1-session horizon (Amendment 3, informational). Full portfolio: set the SPY core to 0% to see it alone."
+  },
+  "v2_13030": {
+    "label": "v2 130/30, beta 1 (1-day)",
+    "trial": "h1|B|base|equal|te6",
+    "desc": "Research v2 arm B frozen configuration rebuilt at a 1-session horizon (Amendment 3, informational). Full portfolio: set the SPY core to 0% to see it alone."
+  }
+}

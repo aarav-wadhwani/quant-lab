@@ -1,0 +1,112 @@
+{
+  "n_trials_total": 140,
+  "pbo_all": {
+    "pbo": 0.10893550893550893,
+    "median_logit": 1.9218125974762532,
+    "n_splits": 12870
+  },
+  "like_for_like_base_equal_te6": [
+    {
+      "horizon": 1,
+      "arm": "A",
+      "dev_ir": -0.1943,
+      "dev_excess": -0.009,
+      "validation_ir": -0.0039,
+      "validation_excess": -0.001,
+      "validation_sharpe": 0.6306,
+      "holdout_seen_ir": 0.0943,
+      "holdout_seen_excess": 0.0046,
+      "dev_turnover": 5.9287,
+      "dev_cost": 0.0036
+    },
+    {
+      "horizon": 5,
+      "arm": "A",
+      "dev_ir": 0.2145,
+      "dev_excess": 0.0072,
+      "validation_ir": 0.0666,
+      "validation_excess": 0.0024,
+      "validation_sharpe": 0.6435,
+      "holdout_seen_ir": 0.2225,
+      "holdout_seen_excess": 0.013,
+      "dev_turnover": 1.2661,
+      "dev_cost": 0.0008
+    },
+    {
+      "horizon": 21,
+      "arm": "A",
+      "dev_ir": -0.4503,
+      "dev_excess": -0.0102,
+      "validation_ir": 0.3935,
+      "validation_excess": 0.0143,
+      "validation_sharpe": 0.7063,
+      "holdout_seen_ir": 0.6761,
+      "holdout_seen_excess": 0.0378,
+      "dev_turnover": 0.2811,
+      "dev_cost": 0.0002
+    },
+    {
+      "horizon": 1,
+      "arm": "B",
+      "dev_ir": 0.2841,
+      "dev_excess": 0.0173,
+      "validation_ir": 0.543,
+      "validation_excess": 0.0369,
+      "validation_sharpe": 0.7917,
+      "holdout_seen_ir": -0.3417,
+      "holdout_seen_excess": -0.0262,
+      "dev_turnover": 10.4848,
+      "dev_cost": 0.0066
+    },
+    {
+      "horizon": 5,
+      "arm": "B",
+      "dev_ir": 0.5044,
+      "dev_excess": 0.0319,
+      "validation_ir": 0.5186,
+      "validation_excess": 0.0341,
+      "validation_sharpe": 0.78,
+      "holdout_seen_ir": -0.1934,
+      "holdout_seen_excess": -0.0157,
+      "dev_turnover": 3.4623,
+      "dev_cost": 0.0022
+    },
+    {
+      "horizon": 21,
+      "arm": "B",
+      "dev_ir": 0.4901,
+      "dev_excess": 0.0285,
+      "validation_ir": 0.6878,
+      "validation_excess": 0.0459,
+      "validation_sharpe": 0.8163,
+      "holdout_seen_ir": 0.1862,
+      "holdout_seen_excess": 0.0108,
+      "dev_turnover": 1.2848,
+      "dev_cost": 0.0008
+    }
+  ],
+  "best_dev_trial_per_horizon": [
+    {
+      "horizon": 1,
+      "trial": "h1|B|base|ic_weighted|te3",
+      "dev_ir": 0.2962,
+      "validation_ir": 0.3418,
+      "holdout_seen_ir": 0.1763
+    },
+    {
+      "horizon": 5,
+      "trial": "B|base|equal|te6",
+      "dev_ir": 0.5044,
+      "validation_ir": 0.5186,
+      "holdout_seen_ir": -0.1934
+    },
+    {
+      "horizon": 21,
+      "trial": "h21|B|base|ridge|te6",
+      "dev_ir": 0.6438,
+      "validation_ir": 0.1555,
+      "holdout_seen_ir": -0.5053
+    }
+  ],
+  "note": "Validation and holdout were seen before this amendment: all numbers are informational."
+}

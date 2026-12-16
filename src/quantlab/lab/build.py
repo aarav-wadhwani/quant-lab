@@ -25,9 +25,32 @@ from quantlab.features.registry import forward_returns, hold_returns, label_gap
 from quantlab.model.pricing import build_targets
 from quantlab.pipeline import load_inputs
 
-LAB = ROOT / "data" / "lab"
-OUT = ROOT / "site" / "data" / "lab.json"
-REPORT = ROOT / "reports" / "lab"
+HORIZONS = [1, 5, 21]
+
+
+def lab_dir(h: int):
+    return ROOT / "data" / "lab" if h == 5 else ROOT / "data" / "lab" / f"h{h}"
+
+
+def out_path(h: int):
+    return ROOT / "site" / "data" / ("lab.json" if h == 5 else f"lab_h{h}.json")
+
+
+def report_dir(h: int):
+    return ROOT / "reports" / "lab" if h == 5 else ROOT / "reports" / "lab" / f"h{h}"
+
+
+def horizon_cfg(cfg: dict, h: int) -> dict:
+    """Pre-registered horizon settings (Amendment 3): label, hurdle hold period and smoothing all = h."""
+    cfg["model"]["label_horizon"] = h
+    cfg["portfolio"]["hold_horizon_days"] = h
+    cfg["portfolio"]["signal_halflife"] = h
+    return cfg
+
+
+LAB = lab_dir(5)
+OUT = out_path(5)
+REPORT = report_dir(5)
 
 MODEL_META = {
     "ridge": ("Ridge", "Linear model with L2 shrinkage; the simplest learner."),
@@ -176,7 +199,8 @@ def trade_stats(weights: pd.DataFrame, hr: pd.DataFrame, sleeve: list[str], peri
     return out
 
 
-def signal_stats(sig: pd.Series, y: pd.Series, fwd: pd.Series, sleeve: list[str], periods: dict) -> tuple[dict, dict, pd.Series]:
+def signal_stats(sig: pd.Series, y: pd.Series, fwd: pd.Series, sleeve: list[str], periods: dict,
+                 h: int = 5) -> tuple[dict, dict, pd.Series]:
     sig = sig[sig.index.get_level_values("ticker").isin(sleeve)]
     ic = daily_ic(sig, y)
     df = pd.concat([sig.rename("s"), y.rename("y"), fwd.rename("f")], axis=1).dropna()
@@ -187,7 +211,7 @@ def signal_stats(sig: pd.Series, y: pd.Series, fwd: pd.Series, sleeve: list[str]
         d = df[(df.index.get_level_values("date") >= a) & (df.index.get_level_values("date") <= b)]
         stats[name] = {
             "ic": float(icp.mean()) if len(icp) else None,
-            "ic_t": float(icp.mean() / icp.std() * np.sqrt(len(icp) / 5)) if len(icp) > 10 else None,  # /5: overlapping 5-day labels
+            "ic_t": float(icp.mean() / icp.std() * np.sqrt(len(icp) / h)) if len(icp) > 10 else None,  # /h: overlapping h-day labels
             "hit_rate": float((np.sign(d["s"]) == np.sign(d["y"])).mean()) if len(d) else None,
         }
         calib[name] = [round(float(v) * 1e4, 2) for v in d.groupby("dec")["f"].mean().reindex(range(10)).fillna(0)]
@@ -199,8 +223,10 @@ def _arr(s: pd.Series, idx) -> list:
     return [round(float(v), 7) for v in s.reindex(idx).fillna(0.0).to_numpy()]
 
 
-def build_lab() -> None:
-    cfg = load_config()
+def build_lab(h: int = 5) -> None:
+    global LAB, OUT, REPORT
+    LAB, OUT, REPORT = lab_dir(h), out_path(h), report_dir(h)
+    cfg = horizon_cfg(load_config(), h)
     panel, fs, y = load_inputs(cfg, refresh=False)
     ev = cfg["evaluation"]
     end = panel.index[-1]
@@ -240,7 +266,7 @@ def build_lab() -> None:
         used = res.weights[[t for t in sleeve if t in res.weights]].sum(axis=1)
         for p, (a, b) in periods.items():
             st.setdefault(p, {})["sleeve_used"] = float(used.loc[a:b].mean())
-        ss, cal, ic = signal_stats(sig, y, fwd, sleeve, periods)
+        ss, cal, ic = signal_stats(sig, y, fwd, sleeve, periods, cfg["model"]["label_horizon"])
         static[key] = {p: {**st.get(p, {}), **ss.get(p, {})} for p in periods}
         calib[key] = cal
         ic_year[key] = {str(k): round(float(v), 4) for k, v in ic.groupby(ic.index.year).mean().items()}
@@ -270,14 +296,16 @@ def build_lab() -> None:
         "core_weight": cfg["portfolio"]["core_weight"],
         "base_slippage_bps": c["slippage_bps"],
         "production": "lgbm",
+        "horizon": h,
         "strategies": {},
         "model_ic_corr": None,
     }
     # frozen research v2 portfolios (full portfolios, committed in reports/v2), if present
     v2 = ROOT / "reports" / "v2"
-    if (v2 / "lab_series.parquet").exists():
-        ser = pd.read_parquet(v2 / "lab_series.parquet")
-        for key, m in json.loads((v2 / "lab_meta.json").read_text()).items():
+    tag = "" if h == 5 else f"_h{h}"
+    if (v2 / f"lab_series{tag}.parquet").exists():
+        ser = pd.read_parquet(v2 / f"lab_series{tag}.parquet")
+        for key, m in json.loads((v2 / f"lab_meta{tag}.json").read_text()).items():
             META[key] = (m["label"], "firm", m["desc"])
             series[key] = {f: ser[f"{key}:{f}"].reindex(idx).fillna(0.0) for f in ("gross", "slip", "half")}
     for key, s in {**series, **standalone}.items():
@@ -300,6 +328,41 @@ def build_lab() -> None:
     OUT.write_text(json.dumps(data, separators=(",", ":")))
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")
     write_report(data, cfg)
+    horizon_summary()
+
+
+def horizon_summary() -> None:
+    """Cross-horizon table for the Lab: each strategy at 1, 5 and 21 days, 65% core, base slippage."""
+    files = {str(h): out_path(h) for h in HORIZONS}
+    if not all(p.exists() for p in files.values()):
+        return
+    D = {h: json.loads(p.read_text()) for h, p in files.items()}
+    keys = [k for k in D["5"]["strategies"] if all(k in D[h]["strategies"] for h in files)]
+    rows = []
+    for k in keys:
+        row = {"key": k, "label": D["5"]["strategies"][k]["label"]}
+        for h, d in D.items():
+            idx = pd.DatetimeIndex(d["dates"])
+            s = d["strategies"][k]
+            c = 0.0 if s["group"] == "standalone" else d["core_weight"]
+            spy = pd.Series(d["strategies"]["spy"]["gross"], idx)
+            net = pd.Series(s["gross"], idx) - pd.Series(s["slip"], idx) - pd.Series(s["half"], idx)
+            tot = c * spy + (1 - c) * net
+            cost = (1 - c) * (pd.Series(s["slip"], idx) + pd.Series(s["half"], idx))
+            turn = (1 - c) * pd.Series(s["slip"], idx) / (d["base_slippage_bps"] / 1e4)
+            per = {**{p: tuple(v) for p, v in d["periods"].items()}, "full": (d["periods"]["research"][0], d["dates"][-1])}
+            row[h] = {}
+            for p, (a, b) in per.items():
+                r, bm = tot.loc[a:b], spy.loc[a:b]
+                yrs = len(r) / 252
+                m = summary(r, bm)
+                row[h][p] = {"sharpe": m["Sharpe"], "excess": m["Excess CAGR vs SPY"],
+                             "ir": m["Information ratio"] if k != "spy" else None,
+                             "cost": float(cost.loc[a:b].sum() / yrs), "turnover": float(turn.loc[a:b].sum() / yrs)}
+        rows.append(row)
+    p = ROOT / "site" / "data" / "lab_horizons.json"
+    p.write_text(json.dumps({"rows": rows}, separators=(",", ":"), default=lambda x: None))
+    print(f"wrote {p}")
 
 
 def monthly_alpha(daily: pd.Series, data: dict, a, b) -> dict:
@@ -320,7 +383,7 @@ def write_report(data: dict, cfg: dict) -> None:
     idx = pd.DatetimeIndex(data["dates"])
     cw = data["core_weight"]
     spy = pd.Series(data["strategies"]["spy"]["gross"], idx)
-    lines = ["# Model Lab", "",
+    lines = [f"# Model Lab ({data['horizon']}-session horizon)", "",
              f"Generated {data['generated']}. Total portfolio = {cw:.0%} SPY + {1 - cw:.0%} sleeve, after costs, "
              "fills at the next open. Interactive version: `site/lab.html`.", "",
              "Model choices are made on the research period. Holdout columns are for information only.", "",

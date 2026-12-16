@@ -90,7 +90,7 @@ Rebuild locally with `python scripts/model_lab.py run <model>` for each model, t
 
 How Hudson River Trading, IMC, Tower, Two Sigma, WorldQuant, DE Shaw and AQR build strategies, what of that transfers to daily ETFs, and what happened when it was built: **[docs/research/firm-methods.md](docs/research/firm-methods.md)**.
 
-An 18-signal alpha library on residual returns, five combiners, a Ledoit-Wolf risk model and a convex tracking-error optimizer, evaluated under a [pre-registered protocol](docs/research/preregistration.md) with an automatic trial registry, PBO and the deflated Sharpe ratio (60 trials logged in `reports/v2`). The first pre-registered version failed; a disclosed beta-neutral 130/30 amendment held up on validation (IR 0.52) but lost to SPY on the holdout and is not deployable with fractional orders. Production is unchanged. The three frozen v2 portfolios are in the Model Lab under "Firm-style".
+An 18-signal alpha library on residual returns, five combiners, a Ledoit-Wolf risk model and a convex tracking-error optimizer, evaluated under a [pre-registered protocol](docs/research/preregistration.md) with an automatic trial registry, PBO and the deflated Sharpe ratio (60 trials logged in `reports/v2`). The first pre-registered version failed; a disclosed beta-neutral 130/30 amendment held up on validation (IR 0.52) but lost to SPY on the holdout and is not deployable with fractional orders. Production is unchanged. The three frozen v2 portfolios are in the Model Lab under "Firm-style". The Lab and the v2 grid also cover **1-, 5- and 21-day horizons** (switch at the top of the Lab, cross-horizon table, report section 5).
 
 ```bash
 pip install -e ".[research]"

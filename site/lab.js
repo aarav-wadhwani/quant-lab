@@ -2,7 +2,9 @@
 (async function () {
   "use strict";
   const A = 252;
-  const D = await (await fetch("data/lab.json")).json();
+  const H = ["1", "21"].includes(new URLSearchParams(location.search).get("h")) ? new URLSearchParams(location.search).get("h") : "5";
+  const D = await (await fetch(H === "5" ? "data/lab.json" : `data/lab_h${H}.json`)).json();
+  const HZ = await fetch("data/lab_horizons.json").then(r => (r.ok ? r.json() : null)).catch(() => null);
   const dates = D.dates, N = dates.length;
   const S = D.strategies;
   const keys = Object.keys(S);
@@ -307,6 +309,7 @@
   let pending = false;
   function renderAll() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; renderNow(); }); }
   function renderNow() {
+    renderHorizons();
     syncSliders();
     $("coreOut").textContent = Math.round(st.core * 100) + "%";
     $("slipOut").textContent = st.slip + " bps";
@@ -563,6 +566,25 @@
   }
 
   // ---------------------------------------------------------------- controls
+  document.querySelectorAll("#horizon button").forEach(b => b.setAttribute("aria-pressed", b.dataset.h === H));
+  $("horizon").addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.h === H) return;
+    location.search = b.dataset.h === "5" ? "" : `?h=${b.dataset.h}`; });
+  let hzMetric = "sharpe";
+  function renderHorizons() {
+    if (!HZ) { $("hzSection").style.display = "none"; return; }
+    const p = st.period, hs = ["1", "5", "21"], f = { sharpe: num, excess: pp, ir: num, cost: v => pct(v, 2), turnover: v => pct(v, 0) }[hzMetric];
+    const lowBetter = hzMetric === "cost" || hzMetric === "turnover";
+    let t = `<thead><tr><th>Strategy</th>${hs.map(h => `<th class="${h === H ? "cur" : ""}">${h} day${h === "1" ? "" : "s"}</th>`).join("")}</tr></thead><tbody>`;
+    for (const row of HZ.rows) {
+      const v = hs.map(h => row[h] && row[h][p] ? row[h][p][hzMetric] : null);
+      const ok = v.filter(x => x != null && isFinite(x));
+      const best = ok.length > 1 ? (lowBetter ? Math.min(...ok) : Math.max(...ok)) : null;
+      t += `<tr><td>${esc(row.label)}</td>${v.map((x, i) => `<td class="${hs[i] === H ? "cur" : ""}">${x === best && row.key !== "spy" ? "<b>" + f(x) + "</b>" : f(x)}</td>`).join("")}</tr>`;
+    }
+    $("hzTable").innerHTML = t + "</tbody>";
+  }
+  $("hzMetric").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; hzMetric = b.dataset.m;
+    document.querySelectorAll("#hzMetric button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderHorizons(); });
   $("period").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; st.period = b.dataset.p;
     document.querySelectorAll("#period button").forEach(x => x.setAttribute("aria-pressed", x === b)); renderAll(); });
   $("core").addEventListener("input", e => { st.core = +e.target.value / 100; renderAll(); });
