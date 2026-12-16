@@ -81,8 +81,6 @@ def _carry(inp: V2Inputs, classes: dict[str, str], tickers: list[str]) -> pd.Dat
     res = pd.DataFrame(index=idx, columns=tickers, dtype=float)
     for cls in set(classes.get(t) for t in tickers):
         cols = [t for t in tickers if classes.get(t) == cls and out[t].notna().any()]
-        if t == "UUP":
-            pass
         if len(cols) >= 3:
             res[cols] = zscore_xs(out[cols])
     return res
@@ -106,9 +104,7 @@ def build_signals(inp: V2Inputs, tickers: list[str], classes: dict[str, str]) ->
     raw["trend_ma"] = c.rolling(50).mean() / c.rolling(200).mean() - 1
     raw["high_52w"] = c / c.rolling(252).max()
     raw["resid_rev_5"] = -res.rolling(5).sum() / (rv63 * np.sqrt(5))
-    cum = res.rolling(60).sum()
     raw["sscore_60"] = -(res.rolling(60).apply(lambda x: (np.cumsum(x)[-1] - np.cumsum(x).mean()) / (np.cumsum(x).std() + 1e-12), raw=True))
-    del cum
     raw["low_vol"] = -vol63
     raw["bab"] = -beta
     raw["lottery"] = -r.rolling(21).max()

@@ -12,6 +12,7 @@
     ["Prebuilt ensembles", keys.filter(k => S[k].group === "ensemble")],
     ["Rules (no learning)", keys.filter(k => S[k].group === "rule")],
     ["Signal families (LightGBM)", keys.filter(k => S[k].group === "family")],
+    ["Firm-style (research v2)", keys.filter(k => S[k].group === "firm")],
     ["Baseline", ["naive"]],
   ];
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();

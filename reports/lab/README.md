@@ -1,6 +1,6 @@
 # Model Lab
 
-Generated 2026-12-16 02:06 UTC. Total portfolio = 65% SPY + 35% sleeve, after costs, fills at the next open. Interactive version: `site/lab.html`.
+Generated 2026-12-16 02:36 UTC. Total portfolio = 65% SPY + 35% sleeve, after costs, fills at the next open. Interactive version: `site/lab.html`.
 
 Model choices are made on the research period. Holdout columns are for information only.
 
@@ -11,8 +11,11 @@ Model choices are made on the research period. Holdout columns are for informati
 | Strategy | CAGR | Excess vs SPY | Sharpe | Max DD | IR | 6-factor alpha (t) | Trade win rate | Rank IC |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | 60/40 | 9.0% | -3.8% | 0.95 | -22.5% | -0.55 | +0.4% (0.8) |  |  |
+| v2 130/30, beta 1 | 13.9% | +1.2% | 0.86 | -30.8% | 0.51 | +1.1% (1.2) |  |  |
 | Family: cross asset | 11.6% | -1.1% | 0.82 | -26.9% | -0.36 | +0.4% (0.4) | 62% | 0.031 |
+| v2 long-only, beta 1 | 12.9% | +0.2% | 0.81 | -32.2% | 0.14 | +0.6% (0.8) |  |  |
 | Rule: low volatility | 12.4% | -0.4% | 0.81 | -28.7% | -0.22 | +0.5% (0.6) | 62% | 0.032 |
+| v2 pre-registered pick (failed) | 12.6% | -0.1% | 0.80 | -31.7% | -0.17 | +0.5% (0.7) |  |  |
 | SPY | 12.7% | +0.0% | 0.80 | -32.0% |  | +0.5% (0.7) |  |  |
 | Naive sleeve | 11.2% | -1.5% | 0.80 | -30.5% | -0.67 | +0.2% (0.2) | 95% |  |
 | Ensemble: rank average | 12.4% | -0.3% | 0.79 | -32.0% | -0.31 | +0.2% (0.3) | 54% | 0.004 |
@@ -45,12 +48,15 @@ Model choices are made on the research period. Holdout columns are for informati
 | Ridge | 17.4% | +0.6% | 1.17 | -18.1% | 0.10 | -0.3% (-0.2) | 65% | 0.010 |
 | Naive sleeve | 16.1% | -0.7% | 1.17 | -17.4% | -0.34 | +0.2% (0.3) |  |  |
 | 60/40 | 11.2% | -5.7% | 1.13 | -11.2% | -0.87 | +0.1% (0.2) |  |  |
+| v2 long-only, beta 1 | 17.4% | +0.5% | 1.12 | -19.0% | 0.23 | +0.1% (0.0) |  |  |
 | Ensemble: rank average | 17.3% | +0.5% | 1.11 | -19.8% | 0.23 | +0.9% (0.7) | 67% | -0.004 |
 | Family: macro | 16.7% | -0.1% | 1.11 | -20.1% | -0.06 | -2.1% (-1.1) | 56% | -0.013 |
 | Family: cross asset | 16.0% | -0.8% | 1.09 | -19.2% | -0.25 | +1.9% (1.1) | 59% | 0.011 |
 | SPY | 16.8% | +0.0% | 1.08 | -19.8% |  | -0.1% (-0.1) |  |  |
+| v2 pre-registered pick (failed) | 16.5% | -0.3% | 1.08 | -19.2% | -0.31 | -0.4% (-0.3) |  |  |
 | Ensemble: IC-weighted | 15.8% | -1.0% | 1.08 | -18.6% | -0.27 | -0.5% (-0.6) | 62% | -0.022 |
 | Family: volatility | 15.0% | -1.9% | 1.07 | -18.8% | -0.44 | +0.7% (0.5) | 58% | -0.033 |
+| v2 130/30, beta 1 | 16.3% | -0.5% | 1.06 | -19.4% | -0.20 | +0.2% (0.1) |  |  |
 | Rule: low volatility | 16.0% | -0.8% | 1.05 | -19.8% | -0.83 | -1.3% (-1.1) | 67% | 0.007 |
 | LightGBM | 15.6% | -1.2% | 1.05 | -19.2% | -0.34 | +1.3% (1.0) | 56% | -0.008 |
 | Ensemble: mean | 15.0% | -1.8% | 1.02 | -18.2% | -0.46 | -0.9% (-0.9) | 65% | -0.010 |

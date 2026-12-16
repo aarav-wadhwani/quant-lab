@@ -170,8 +170,8 @@ def simulate(scores: pd.DataFrame, S: dict, panel, cfg: dict, tickers: list[str]
     rvol = S["_resid_vol"].reindex(columns=tickers)
     H = hr[tickers].reindex(idx).fillna(0.0).to_numpy()
     w = np.array([1.0 if t == BENCH else 0.0 for t in tickers])
-    gross = np.zeros(len(idx)); c_slip = np.zeros(len(idx)); c_half = np.zeros(len(idx))
-    W = np.zeros((len(idx), len(tickers))); turn = np.zeros(len(idx))
+    gross, c_slip, c_half, turn = (np.zeros(len(idx)) for _ in range(4))
+    W = np.zeros((len(idx), len(tickers)))
     rebal = set(scores.index)
     pos = {d: i for i, d in enumerate(panel.index)}
     for k, d in enumerate(idx):
@@ -186,13 +186,15 @@ def simulate(scores: pd.DataFrame, S: dict, panel, cfg: dict, tickers: list[str]
             sc = scores.loc[d].reindex(tickers).fillna(0.0).to_numpy().copy()
             alpha = (P["assumed_ic"] * rvol.loc[d].fillna(0).to_numpy() * np.sqrt(5) * sc).copy()
             alpha[tickers.index(BENCH)] = 0.0
-            b = beta.loc[d].fillna(0).to_numpy().copy(); b[tickers.index(BENCH)] = 1.0
+            b = beta.loc[d].fillna(0).to_numpy().copy()
+            b[tickers.index(BENCH)] = 1.0
             new = opt.solve(alpha, b, hs + slip, w, elig, cov)
             dw = np.abs(new - w)
             c_slip[k], c_half[k], turn[k] = slip * dw.sum(), (hs * dw).sum(), dw.sum()
             w = new
         W[k] = w
-        g = float(w @ H[k]); gross[k] = g - borrow * float(np.clip(-w, 0, None).sum())
+        g = float(w @ H[k])
+        gross[k] = g - borrow * float(np.clip(-w, 0, None).sum())
         w = w * (1 + H[k]) / (1 + g) if (1 + g) != 0 else w
     def s(a):
         return pd.Series(a, idx)
