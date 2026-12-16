@@ -1,0 +1,36 @@
+{
+  "selected": "base|lgbm|te3",
+  "selected_on": "highest development IR",
+  "gates": {
+    "validation IR > 0.2": false,
+    "validation Sharpe >= SPY": false,
+    "validation max DD within 5 pts of SPY": true,
+    "PBO < 0.5": false
+  },
+  "passed": false,
+  "pbo": {
+    "pbo": 0.5184149184149184,
+    "median_logit": -0.09531017980432502,
+    "n_splits": 12870
+  },
+  "dsr_dev": 0.06774304155201186,
+  "dsr_validation": 0.015383684307010693,
+  "spy": {
+    "dev": {
+      "cagr": 0.13723708500519805,
+      "sharpe": 0.970382148015967,
+      "mdd": -0.2014991455007581
+    },
+    "validation": {
+      "cagr": 0.11339008936032702,
+      "sharpe": 0.6429336521398425,
+      "mdd": -0.3204894093216072
+    },
+    "holdout_seen": {
+      "cagr": 0.1603422739998146,
+      "sharpe": 1.0383469645914645,
+      "mdd": -0.19766226019171307
+    }
+  },
+  "n_trials": 20
+}

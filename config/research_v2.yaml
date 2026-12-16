@@ -1,0 +1,38 @@
+# Research v2: firm-style pipeline. Separate config and cache; production (default.yaml) is untouched.
+extends: default.yaml
+
+universe_broad_add: [EFA, EEM, EWJ, EWZ, FXI, VGK, EWC, EWA, EWY, EWT, LQD, TIP, SHY, EMB, AGG,
+                     UUP, FXE, FXY, IYR, GDX, XME, IBB, KRE, XHB, IWD, IWF, MDY, DBB, DBO, SMH]
+
+data:
+  cache_dir: data/raw_v2
+  fred_extra: [DGS3MO, DGS1, DGS2, DGS5, DGS7, DGS10, DGS20, DGS30, BAA10Y, IR3TIB01EZM156N, IR3TIB01JPM156N]
+
+classes_add:
+  equity: [EFA, EEM, EWJ, EWZ, FXI, VGK, EWC, EWA, EWY, EWT, IYR, GDX, XME, IBB, KRE, XHB, IWD, IWF, MDY, SMH]
+  bond: [LQD, TIP, SHY, EMB, AGG]
+  fx: [UUP, FXE, FXY]
+  commodity: [DBB, DBO]
+
+costs_add_half_spread_bps: {EWZ: 2, FXI: 2, EWY: 2, EWT: 2, EWC: 2, EWA: 2, XME: 2, KRE: 2, XHB: 2, GDX: 1.5,
+                            DBB: 5, DBO: 5, FXE: 2, FXY: 3, UUP: 2, EMB: 3, SMH: 1.5, IBB: 1.5, MUB: 2}
+
+protocol:
+  dev: ["2010-01-01", "2017-12-31"]
+  validation: ["2018-01-01", "2023-06-30"]
+  holdout_seen: ["2023-07-01", null]
+  label_horizon: 5
+  rebalance_every: 5
+  beta_window: 252
+  cov_window: 252
+  assumed_ic: 0.02
+  max_weight: 0.20
+  beta_bounds: [0.9, 1.1]
+  te_grid: [0.03, 0.06]
+  universe_grid: [base, broad]
+  combiners: [equal, category, ic_weighted, ridge, lgbm]
+  gates:
+    min_validation_ir: 0.2
+    validation_sharpe_at_least_spy: true
+    max_dd_slack: 0.05
+    max_pbo: 0.5

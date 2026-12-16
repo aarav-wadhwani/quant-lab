@@ -33,6 +33,9 @@ class Panel:
     def tickers(self) -> list[str]:
         return list(self.close.columns)
 
+    def select(self, tickers: list[str]) -> Panel:
+        return Panel(*(getattr(self, f)[tickers] for f in FIELDS))
+
     def truncate(self, end: pd.Timestamp) -> Panel:
         return Panel(*(getattr(self, f).loc[:end] for f in FIELDS))
 
@@ -89,7 +92,9 @@ def load_prices(
     if cache.exists():
         panel = Panel.from_long(pd.read_parquet(cache))
         if set(tickers) - set(panel.tickers):
-            panel = None  # universe changed: rebuild
+            panel = None  # universe grew: rebuild
+        else:
+            panel = panel.select(tickers)  # never let extra cached tickers leak into the universe
     if panel is None:
         panel = download_yf(tickers, start)
     elif refresh:
