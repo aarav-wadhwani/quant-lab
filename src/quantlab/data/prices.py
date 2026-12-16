@@ -1,0 +1,110 @@
+"""Daily adjusted OHLCV for the ETF universe.
+
+Primary source is yfinance (split and dividend adjusted). Raw vendor data is cached
+locally under data/raw and is never committed to the repository.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+FIELDS = ["open", "high", "low", "close", "volume"]
+
+
+@dataclass
+class Panel:
+    """Wide price panel: one DataFrame per field, index = sessions, columns = tickers."""
+
+    open: pd.DataFrame
+    high: pd.DataFrame
+    low: pd.DataFrame
+    close: pd.DataFrame
+    volume: pd.DataFrame
+
+    @property
+    def index(self) -> pd.DatetimeIndex:
+        return self.close.index
+
+    @property
+    def tickers(self) -> list[str]:
+        return list(self.close.columns)
+
+    def truncate(self, end: pd.Timestamp) -> Panel:
+        return Panel(*(getattr(self, f).loc[:end] for f in FIELDS))
+
+    def to_long(self) -> pd.DataFrame:
+        frames = {f: getattr(self, f).stack(future_stack=True) for f in FIELDS}
+        out = pd.DataFrame(frames)
+        out.index.names = ["date", "ticker"]
+        return out.reset_index()
+
+    @classmethod
+    def from_long(cls, df: pd.DataFrame) -> Panel:
+        df = df.copy()
+        df["date"] = pd.to_datetime(df["date"])
+        wide = {f: df.pivot(index="date", columns="ticker", values=f).sort_index() for f in FIELDS}
+        return cls(**wide)
+
+
+def download_yf(tickers: list[str], start: str, end: str | None = None) -> Panel:
+    import yfinance as yf
+
+    raw = yf.download(
+        tickers, start=start, end=end, auto_adjust=True, progress=False, group_by="column", threads=True
+    )
+    if raw.empty:
+        raise RuntimeError("yfinance returned no data")
+    raw.index = pd.DatetimeIndex(raw.index).tz_localize(None).normalize()
+    out = {}
+    for f in FIELDS:
+        frame = raw[f.capitalize()]
+        if isinstance(frame, pd.Series):
+            frame = frame.to_frame(tickers[0])
+        out[f] = frame.reindex(columns=tickers).astype(float)
+    panel = Panel(**out)
+    return clean(panel)
+
+
+def clean(panel: Panel) -> Panel:
+    """Drop rows where every ticker is missing; blank out bad bars (non-positive prices)."""
+    good_rows = panel.close.notna().any(axis=1)
+    fields = {f: getattr(panel, f).loc[good_rows].copy() for f in FIELDS}
+    bad = (fields["open"] <= 0) | (fields["close"] <= 0)
+    for f in FIELDS:
+        fields[f] = fields[f].mask(bad)
+    return Panel(**fields)
+
+
+def load_prices(
+    tickers: list[str], start: str, cache_dir: str | Path, end: pd.Timestamp | None = None, refresh: bool = True
+) -> Panel:
+    """Load the cached panel and, if refresh, append any missing sessions from yfinance."""
+    cache = Path(cache_dir) / "prices.parquet"
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    panel = None
+    if cache.exists():
+        panel = Panel.from_long(pd.read_parquet(cache))
+        if set(tickers) - set(panel.tickers):
+            panel = None  # universe changed: rebuild
+    if panel is None:
+        panel = download_yf(tickers, start)
+    elif refresh:
+        # Re-pull a short overlap so late corrections and new dividends adjust history consistently.
+        recent = download_yf(tickers, (panel.index[-1] - pd.Timedelta(days=10)).strftime("%Y-%m-%d"))
+        ratio = (recent.close / panel.close.reindex(recent.index)).iloc[0]
+        if np.nanmax(np.abs(ratio.to_numpy() - 1)) > 1e-4:
+            panel = download_yf(tickers, start)  # adjustment factors changed: reload full history
+        else:
+            fields = {}
+            for f in FIELDS:
+                old = getattr(panel, f)
+                fields[f] = pd.concat([old.loc[old.index < recent.index[0]], getattr(recent, f)])
+            panel = Panel(**fields)
+    if end is not None:
+        panel = panel.truncate(end)
+    panel.to_long().to_parquet(cache, index=False)
+    return panel
