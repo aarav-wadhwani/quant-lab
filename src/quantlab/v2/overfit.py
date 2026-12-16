@@ -13,7 +13,8 @@ def pbo_cscv(M: np.ndarray, S: int = 16) -> dict[str, float]:
     """M: T x N matrix of per-period returns for N trials. Returns PBO and the logit distribution."""
     T, N = M.shape
     blocks = np.array_split(np.arange(T - T % S), S)
-    sr = lambda X: X.mean(0) / (X.std(0) + 1e-12)
+    def sr(X):
+        return X.mean(0) / (X.std(0) + 1e-12)
     logits = []
     for c in combinations(range(S), S // 2):
         tr = np.concatenate([blocks[i] for i in c])
