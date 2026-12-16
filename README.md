@@ -99,6 +99,19 @@ python scripts/research_v2.py run --arm=A && python scripts/research_v2.py run -
 python scripts/research_v2.py freeze && python scripts/model_lab.py build
 ```
 
+### Forward paper track (v2 130/30)
+
+The Amendment 2 selection is frozen in `config/v2_paper.yaml` and runs every trading day in the `v2-paper` workflow, separate from production:
+- a **shadow book** in `live/v2/` from the first scheduled run (logged targets replayed with the backtest's fill, cost and borrow rules);
+- a **separate Alpaca paper account** with whole-share orders, once you add its keys. Shorts are restricted to easy-to-borrow ETFs, and a position never flips sides in one order.
+
+Forward-test rules and stop rules are in the [pre-registration](docs/research/preregistration.md). Keys are separate from production:
+
+```bash
+gh secret set ALPACA_V2_API_KEY
+gh secret set ALPACA_V2_SECRET_KEY
+```
+
 ## Run it yourself
 
 ```bash

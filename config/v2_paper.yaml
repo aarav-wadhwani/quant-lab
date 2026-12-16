@@ -1,0 +1,18 @@
+# FROZEN forward paper test of research v2 Amendment 2, trial B|base|equal|te6.
+# Do not edit: any change makes it a different strategy and restarts the forward record.
+# Selected on development only (docs/research/preregistration.md).
+name: v2-13030-beta1
+frozen_trial: B|base|equal|te6
+tickers: [SPY, QQQ, IWM, XLK, XLF, XLE, XLV, XLI, XLY, XLP, XLU, XLB, XLRE, XLC,
+          TLT, IEF, HYG, GLD, SLV, CPER, DBA, USO, DBC]
+combiner: equal
+te_budget: 0.06
+beta_bounds: [0.98, 1.02]
+long_short: {max_short_name: 0.10, max_short_total: 0.30, borrow_bps: 50}
+max_weight: 0.20
+cov_window: 252
+assumed_ic: 0.02
+rebalance_every: 5
+cache_dir: data/raw_v2paper
+# execution (live account only): whole-share DAY market orders after the close, filled at the next open
+min_trade_frac: 0.0025       # skip rebalance trades smaller than 0.25% of equity
