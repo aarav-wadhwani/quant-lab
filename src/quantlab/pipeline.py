@@ -35,6 +35,16 @@ def load_inputs(cfg: dict, refresh: bool = True, end: pd.Timestamp | None = None
     return panel, fs, y
 
 
+def rebuild_inputs(panel: Panel, cfg: dict) -> tuple[Panel, FeatureSet, pd.Series]:
+    """Recompute features and labels for a panel that was patched in memory."""
+    d = cfg["data"]
+    macro = align_macro(load_macro_raw(d["fred_series"], d["cache_dir"], refresh=False), panel.index,
+                        d["fred_publication_lag_days"])
+    fs = build_features(panel, macro, cfg)
+    y = labels(panel, fs.vol20, cfg["model"]["label_clip"], cfg["model"]["label_horizon"])
+    return panel, fs, y
+
+
 def run_model(panel: Panel, fs: FeatureSet, y: pd.Series, cfg: dict, start, end=None, verbose=False) -> Run:
     wf = run_walkforward(fs, y, cfg, start=str(pd.Timestamp(start).date()),
                          end=str(pd.Timestamp(end).date()) if end is not None else None, verbose=verbose)

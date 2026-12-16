@@ -15,7 +15,7 @@ from quantlab.data.calendar import last_completed_session
 from quantlab.features.registry import hold_returns
 from quantlab.live.broker_alpaca import AlpacaBroker, keys_present, plan_orders
 from quantlab.model.pricing import trade_cost
-from quantlab.pipeline import load_inputs, run_model
+from quantlab.pipeline import load_inputs, rebuild_inputs, run_model
 
 LIVE = ROOT / "live"
 DAILY = ROOT / "reports" / "daily"
@@ -130,6 +130,15 @@ def run_daily(cfg: dict, dry_run: bool = False, require_today: bool = True,
         if attempt < retries:
             print(f"price data ends {panel.index[-1].date()}, waiting {retry_wait}s for the {asof.date()} bar")
             time.sleep(retry_wait)
+    if panel.index[-1] != asof and require_today and keys_present():
+        try:
+            from quantlab.data.prices import append_alpaca_bar
+
+            filled = append_alpaca_bar(panel.truncate(asof), asof)
+            panel, fs, y = rebuild_inputs(filled, cfg)
+            print(f"yfinance lacked {asof.date()}; used Alpaca daily bars for that session")
+        except Exception as e:  # fall through to the stale-data error
+            print("Alpaca bar fallback failed:", str(e)[:200])
     if panel.index[-1] != asof:
         msg = f"price data ends {panel.index[-1].date()}, expected {asof.date()}; not trading on stale data"
         if require_today:

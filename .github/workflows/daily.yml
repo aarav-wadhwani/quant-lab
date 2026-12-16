@@ -33,7 +33,7 @@ jobs:
           path: data/raw
           key: market-data-${{ github.run_id }}
           restore-keys: market-data-
-      - run: pip install -e .
+      - run: pip install -c constraints.txt -e .
       - name: Daily run
         env:
           ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}

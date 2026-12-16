@@ -1,9 +1,10 @@
 """Thin wrapper over alpaca-py for the paper account.
 
 Keys come only from environment variables (GitHub Actions secrets). Orders are notional market
-orders with time-in-force DAY; submitted after the close, Alpaca queues them for the next session's
-open, which is the fill the backtest assumes. (Alpaca's OPG time-in-force does not accept fractional
-or notional orders, so it is not used.)
+orders with time-in-force DAY, submitted after the close. The expectation, NOT YET VERIFIED against a
+live paper account, is that Alpaca queues them for the next session's open (the fill the backtest
+assumes) and that OPG would reject notional orders. Check `live/orders.csv` after the first paper
+run: `status` shows rejections and `slippage_bps` shows fill price versus the official open.
 """
 
 from __future__ import annotations

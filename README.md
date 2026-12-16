@@ -68,7 +68,7 @@ What this says so far:
 
 - **The model has not beaten SPY, before or after the holdout.** On the holdout it trailed SPY by 2.4% a year and also trailed the naive sleeve, so the signal is not yet adding value over plain diversification.
 - **Diversifying away from SPY cost money in both periods.** Even the model-free naive sleeve lagged SPY (-1.4% and -1.0% a year), because U.S. large caps were the best asset in the universe for most of 2010 to 2026. A sleeve that holds bonds and commodities starts in a hole against that benchmark.
-- **Turnover was the first thing to fix.** A 1-day horizon churned the sleeve at over 2,000% a year and lost 2.7% a year to costs. Moving to a 5-day label, smoothing the signal, and holding names while they stay in the top 12 cut cost drag to about 0.5% a year. LightGBM edged out ridge on research data (Sharpe 0.78 vs 0.73) and became the default.
+- **Turnover was the first thing to fix.** A 1-day horizon churned the sleeve at over 2,000% a year and lost 2.7% a year to costs. Moving to a 5-day label, smoothing the signal, and holding names while they stay in the top 12 cut cost drag to about 0.5% a year. LightGBM (refit every 5 sessions) edged out ridge (refit daily) on research data (Sharpe 0.78 vs 0.73) and became the default.
 - **Drawdowns were shallower than SPY's** in both periods, which is the one consistent benefit so far.
 
 The strategy is paper trading as an **experiment**. Changes from here are tested on research data only, and the live record on the dashboard is the real test.
@@ -115,7 +115,8 @@ site/                        GitHub Pages dashboard
 
 ## Known limitations
 
-- yfinance is an unofficial source; adjusted history can be revised, and the day's bar is sometimes late. The cache reloads full history when adjustments change, and the daily run waits up to 30 minutes for the bar, then skips the day rather than trade on stale data.
+- yfinance is an unofficial source; adjusted history can be revised, and the day's bar is sometimes late. The cache reloads full history when adjustments change; the daily run waits up to 30 minutes for the bar, then falls back to Alpaca daily bars (when keys are set), and otherwise skips the day rather than trade on stale data.
+- The Alpaca order path (notional DAY orders queued after the close for the next open) has not yet been exercised against a paper account. `live/orders.csv` records status and slippage versus the official open.
 - Sharpe and Sortino use a zero risk-free rate; uninvested cash earns nothing in the simulator.
 - The live run warms its family weights over the last 320 sessions, so its re-weighting schedule is not phase-aligned with the long backtest.
 - Commodity ETFs (USO, DBA, CPER) carry roll costs and structural breaks that price data alone does not explain.

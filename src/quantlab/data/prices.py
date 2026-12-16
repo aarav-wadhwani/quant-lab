@@ -108,3 +108,33 @@ def load_prices(
         panel = panel.truncate(end)
     panel.to_long().to_parquet(cache, index=False)
     return panel
+
+
+def append_alpaca_bar(panel: Panel, day: pd.Timestamp) -> Panel:
+    """Fill a missing latest session from Alpaca daily bars (needs ALPACA_* keys).
+
+    Used only when yfinance has not published the day's bar yet. Raw and adjusted prices agree on
+    the newest session, and the next yfinance refresh replaces the row.
+    """
+    import os
+
+    from alpaca.data.enums import Adjustment, DataFeed
+    from alpaca.data.historical import StockHistoricalDataClient
+    from alpaca.data.requests import StockBarsRequest
+    from alpaca.data.timeframe import TimeFrame
+
+    client = StockHistoricalDataClient(os.environ["ALPACA_API_KEY"], os.environ["ALPACA_SECRET_KEY"])
+    req = StockBarsRequest(
+        symbol_or_symbols=panel.tickers, timeframe=TimeFrame.Day, start=day,
+        end=day + pd.Timedelta(days=1), adjustment=Adjustment.ALL, feed=DataFeed.SIP,
+    )
+    df = client.get_stock_bars(req).df.reset_index()
+    df["date"] = pd.to_datetime(df["timestamp"]).dt.tz_convert("America/New_York").dt.tz_localize(None).dt.normalize()
+    df = df[df["date"] == day]
+    if df.empty or df["symbol"].nunique() < 0.9 * len(panel.tickers):
+        raise RuntimeError(f"Alpaca returned bars for {df['symbol'].nunique()} of {len(panel.tickers)} tickers")
+    fields = {}
+    for f in FIELDS:
+        row = df.set_index("symbol")[f].reindex(panel.tickers).astype(float)
+        fields[f] = pd.concat([getattr(panel, f), pd.DataFrame([row.values], index=[day], columns=panel.tickers)])
+    return Panel(**fields)
