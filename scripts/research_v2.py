@@ -142,6 +142,32 @@ def run(refresh: bool = False, arm: str | None = None):
     print(json.dumps(verdict, indent=2, default=float))
 
 
+FROZEN = {
+    "v2_prereg": ("", "base|lgbm|te3", "v2 pre-registered pick (failed)",
+                  "Research v2 as first pre-registered: 18 signals, LightGBM combiner, long-only, beta 0.9-1.1, 3% TE. Failed validation. Full portfolio: set the SPY core to 0% to see it alone."),
+    "v2_longonly": ("_A", "A|base|equal|te6", "v2 long-only, beta 1",
+                    "Amendment 2 arm A: 18 equal-weight signals, long-only, beta held at 1, 6% TE budget, Ledoit-Wolf risk model, convex optimizer. Full portfolio: set the SPY core to 0% to see it alone."),
+    "v2_13030": ("_B", "B|base|equal|te6", "v2 130/30, beta 1",
+                 "Amendment 2 arm B (research only, not deployable with fractional orders): 18 equal-weight signals, 130/30 with 50 bps borrow, beta held at 1, 6% TE. Selected on development only. Full portfolio: set the SPY core to 0% to see it alone."),
+}
+
+
+def freeze():
+    """Write gross / slippage / half-spread series of the frozen v2 portfolios for the Model Lab."""
+    cols = {}
+    meta = {}
+    for key, (tag, trial, label, desc) in FROZEN.items():
+        res = pickle.load(open(CACHE / f"trial_results{tag}.pkl", "rb"))
+        parts = trial.split("|")[-3:]
+        r = res[(parts[0], parts[1], int(parts[2][2:]) / 100)]
+        for f in ("gross", "slip", "half"):
+            cols[f"{key}:{f}"] = r[f]
+        meta[key] = {"label": label, "desc": desc, "trial": trial}
+    pd.DataFrame(cols).to_parquet(OUT / "lab_series.parquet")
+    (OUT / "lab_meta.json").write_text(json.dumps(meta, indent=2))
+    print("froze", list(FROZEN))
+
+
 def amend2():
     """Selection among Amendment 2 trials on development; PBO and DSR over all 60 trials."""
     cfg = load_v2_config()
@@ -172,4 +198,4 @@ def amend2():
 
 if __name__ == "__main__":
     arm = next((a.split("=")[1] for a in sys.argv if a.startswith("--arm=")), None)
-    {"run": lambda: run(refresh="--refresh" in sys.argv, arm=arm), "amend2": lambda: amend2()}[sys.argv[1]]()
+    {"run": lambda: run(refresh="--refresh" in sys.argv, arm=arm), "amend2": lambda: amend2(), "freeze": lambda: freeze()}[sys.argv[1]]()
