@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>quant-lab: Methods</title>
+<link rel="stylesheet" href="doc.css">
+</head>
+<body>
+<main>
+<div class="crumb"><a href="./">← Dashboard</a><a href="lab.html">Model Lab</a><a href="insights.html">Insights</a></div>
+<h1>Methods: how every number is made</h1>
+<p class="lede">A research report on the system behind the dashboard and the Model Lab: the data, the label, every model, how signals become weights, how costs are charged, what each metric means, and the controls that keep the results honest. Every formula here is the one in the code; file names point to where it lives.</p>
+
+<div class="box info"><b>In one paragraph.</b> Each trading day after the close, the system scores about 25 ETFs on how much they should beat their own risk over the next few sessions, using six families of features and small per-family models retrained on a rolling two-year window. A pricing step then demands that each expected return beat a hurdle made of trading costs plus a charge for overlapping with the S&amp;P 500, and sizes the survivors by inverse volatility inside a 35% sleeve. The other 65% is always SPY. Orders fill at the next open. A separate research track (v2) builds a beta-neutral 130/30 portfolio from 18 classic signals with a convex optimizer.</div>
+
+<ol class="toc">
+  <li><a href="#s1">The question and the design</a></li>
+  <li><a href="#s2">Data and timing</a></li>
+  <li><a href="#s3">What the models predict (the label)</a></li>
+  <li><a href="#s4">Features: six signal families</a></li>
+  <li><a href="#s5">Walk-forward training</a></li>
+  <li><a href="#s6">The five learners</a></li>
+  <li><a href="#s7">Combining families: the scorecard</a></li>
+  <li><a href="#s8">From score to weight: risk-based pricing</a></li>
+  <li><a href="#s9">The regime filter</a></li>
+  <li><a href="#s10">Execution, costs and the backtest</a></li>
+  <li><a href="#s11">The Model Lab: strategies and blending</a></li>
+  <li><a href="#s12">Every metric on the Lab</a></li>
+  <li><a href="#s13">Is it luck? DSR, bootstrap, optimizer</a></li>
+  <li><a href="#s14">Horizons: 1, 5 and 21 sessions</a></li>
+  <li><a href="#s15">Research v2: the firm-style track</a></li>
+  <li><a href="#s16">Overfitting controls</a></li>
+  <li><a href="#s17">Paper trading</a></li>
+  <li><a href="#s18">Parameter table</a></li>
+  <li><a href="#s19">Known limitations and deviations</a></li>
+</ol>
+
+<h2 id="s1">1. The question and the design</h2>
+<p>The goal is to beat the S&amp;P 500 after costs, measured honestly. Two design decisions follow from how hard that is.</p>
+<ul>
+  <li><b>Core plus sleeve.</b> 65% of the portfolio is always SPY. Only the remaining 35% is managed. A sleeve that has no skill then costs little, and one that has skill shows up as a steady difference from SPY rather than a different ride. When nothing clears the hurdle, sleeve money goes back to SPY.</li>
+  <li><b>Everything relative to SPY.</b> Results are reported as excess return, tracking error and information ratio against SPY, and every strategy has to beat a naive sleeve that uses no signal at all. A model that cannot beat "own everything, weighted by calmness" adds nothing.</li>
+</ul>
+<p>The model layer adapts the Macquarie Copper Scorecard design (signal families, one small model per family, VIF pruning, re-weighting families by recent skill, a 0 to 100 conviction score). The macro inputs follow the livestock SARIMAX idea of lagged exogenous indicators. Portfolio construction adapts, at the concept level only, a risk-based relative value pricing framework built at Indago Capital for asset-based finance deals: a position must earn more than the compensation its risk requires.</p>
+
+<h2 id="s2">2. Data and timing</h2>
+<table>
+<thead><tr><th>Group</th><th>ETFs</th></tr></thead>
+<tbody>
+<tr><td>Core and benchmark</td><td>SPY</td></tr>
+<tr><td>Equity index</td><td>QQQ, IWM</td></tr>
+<tr><td>Sectors</td><td>XLK, XLF, XLE, XLV, XLI, XLY, XLP, XLU, XLB, XLRE, XLC</td></tr>
+<tr><td>Bonds</td><td>TLT, IEF, HYG</td></tr>
+<tr><td>Commodities</td><td>GLD, SLV, CPER, DBA, USO, DBC</td></tr>
+</tbody></table>
+<ul>
+  <li><b>Prices:</b> daily open, high, low, close and volume, adjusted for splits and distributions. Raw vendor data is cached locally and never committed.</li>
+  <li><b>Macro:</b> FRED series DGS10 (10-year yield), T10Y2Y (10-year minus 2-year) and VIXCLS. Each is shifted by one business day, because a FRED value dated <i>t</i> is published after the close of <i>t</i>.</li>
+  <li><b>Ragged history:</b> an ETF joins the universe 252 sessions after its first bar (so XLRE, XLC and CPER join late). History is not truncated to the youngest fund.</li>
+  <li><b>Timing rule:</b> all decisions use data up to the close of day <i>t</i>. Orders fill at the open of <i>t</i>+1. A test recomputes every feature on data truncated at <i>t</i> and checks it equals the full-history value (<code>tests/test_no_lookahead.py</code>).</li>
+</ul>
+
+<h2 id="s3">3. What the models predict (the label)</h2>
+<p>A position decided at the close of <i>t</i> can only be entered at the next open, so the label is the open-to-open return from <i>t</i>+1 over the next <i>h</i> sessions, scaled by the asset's own recent volatility:</p>
+<div class="eq"><math display="block">
+  <msub><mi>y</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>=</mo>
+  <mi>clip</mi><mo>(</mo>
+  <mfrac><mrow><msub><mi>O</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn><mo>+</mo><mi>h</mi></mrow></msub><mo>/</mo><msub><mi>O</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>&#x2212;</mo><mn>1</mn></mrow>
+  <mrow><msub><mi>&#x3C3;</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi></mrow></msub><msqrt><mi>h</mi></msqrt></mrow></mfrac>
+  <mo>,</mo><mo>&#x2212;</mo><mn>5</mn><mo>,</mo><mn>5</mn><mo>)</mo>
+</math><span class="why"><i>O</i> is the open price, <i>σ</i> is the 20-day standard deviation of daily log returns, <i>h</i> is the horizon (5 in production). Dividing by <i>σ</i>√<i>h</i> puts a calm bond fund and a volatile oil fund on the same scale, so the model learns "how many of its own standard deviations will this move", not "which asset is most volatile". Clipping at ±5 stops a handful of crash days from dominating the fit. <code>features/registry.py</code></span></div>
+<p><b>The gap.</b> The label for day <i>s</i> is only known at the open of <i>s</i>+1+<i>h</i>. So at decision day <i>t</i>, the newest usable training row is <i>t</i>&#x2212;(<i>h</i>+1). Training on anything later would quietly use the future.</p>
+
+<h2 id="s4">4. Features: six signal families</h2>
+<p>Every feature uses only data at or before <i>t</i>. Macro features are market-wide, so they are multiplied by each ETF's exposure (its 60-day beta to SPY, or a bond indicator) to make them say something different about each asset.</p>
+<div class="scroll"><table>
+<thead><tr><th>Family</th><th>Features</th><th>Idea</th></tr></thead>
+<tbody>
+<tr><td>Momentum</td><td>Log return over 5, 20, 60 days; 12-1 month return; gap to the 50-day average; 20-day return relative to SPY; cross-sectional rank of the 20-day return</td><td>Trends persist across asset classes over months.</td></tr>
+<tr><td>Volatility</td><td>20-day vol; 20 over 60-day vol ratio; 20-day downside vol; Parkinson high-low vol; 20-day change in vol</td><td>Calmer assets tend to earn more per unit of risk; rising vol precedes trouble.</td></tr>
+<tr><td>Volume</td><td>Volume z-score versus 60 days; 5 versus 60-day volume trend; average overnight gap; average intraday return</td><td>Unusual activity and the split between overnight and intraday returns carry information about flows.</td></tr>
+<tr><td>Cross asset</td><td>60-day beta and correlation to SPY; 20-day return relative to its asset class; 20-day return relative to TLT</td><td>Where an asset sits relative to stocks, its peers and bonds.</td></tr>
+<tr><td>Macro</td><td>20-day change in the 10-year yield × beta and × bond flag; credit widening × beta; VIX z-score × beta</td><td>Rates, credit and fear move risky and safe assets in opposite directions. Credit widening is the 20-day underperformance of HYG versus IEF, because FRED's high-yield spread series has only about three years of history.</td></tr>
+<tr><td>Curve</td><td>Yield-curve slope z-score × beta; 20-day slope change × bond flag; VIX versus its 50-day average × beta</td><td>Term-structure analogs, as used for commodity curves at Macquarie.</td></tr>
+</tbody></table></div>
+
+<h2 id="s5">5. Walk-forward training</h2>
+<p>The model is never fit on the period it is scored on. On every decision day <i>t</i>:</p>
+<ol>
+  <li>Take training rows from the 504 sessions (about two years) ending at <i>t</i>&#x2212;(<i>h</i>+1). Two years is long enough to contain a regime change and short enough to adapt.</li>
+  <li>Every 5 sessions, refit one model per family on those rows. Between refits the last model is reused, exactly as it would be live.</li>
+  <li>Inside each fit, standardize each feature by its training mean and standard deviation, then prune collinear features with the variance inflation factor (below). A missing feature value is set to the training mean.</li>
+  <li>Predict for every eligible ETF on day <i>t</i>.</li>
+</ol>
+<p><b>VIF pruning.</b> For standardized features with correlation matrix <i>C</i>, the VIF of feature <i>j</i> is the <i>j</i>-th diagonal element of <i>C</i><sup>&#x2212;1</sup>, which equals 1/(1&#x2212;<i>R</i><sub><i>j</i></sub><sup>2</sup>), where <i>R</i><sub><i>j</i></sub><sup>2</sup> is how well the other features explain feature <i>j</i>. The feature with the largest VIF is dropped while any VIF exceeds 10. This keeps, for example, 20-day vol and Parkinson vol from splitting one effect between two unstable coefficients. <code>model/scorecard.py</code></p>
+
+<h2 id="s6">6. The five learners</h2>
+<p>Daily ETF returns are mostly noise: a rank correlation of 0.05 between forecast and outcome is good. So every learner is heavily regularized, and the hyperparameters below were fixed before the holdout and not tuned on it.</p>
+<h3>Ridge regression</h3>
+<div class="eq"><math display="block"><mover><mi>&#x3B2;</mi><mo>^</mo></mover><mo>=</mo><msup><mrow><mo>(</mo><msup><mi>Z</mi><mi>T</mi></msup><mi>Z</mi><mo>+</mo><mi>&#x3BB;</mi><mi>I</mi><mo>)</mo></mrow><mrow><mo>&#x2212;</mo><mn>1</mn></mrow></msup><msup><mi>Z</mi><mi>T</mi></msup><mo>(</mo><mi>y</mi><mo>&#x2212;</mo><mover><mi>y</mi><mo>&#xAF;</mo></mover><mo>)</mo><mo>,</mo><mspace width="1em"/><mi>&#x3BB;</mi><mo>=</mo><mn>10</mn></math>
+<span class="why">Least squares with a penalty on coefficient size. The penalty shrinks unstable coefficients toward zero, which is the main defense against fitting noise in a linear model.</span></div>
+<h3>Logistic regression</h3>
+<p>Classifies whether the label is positive, with strong L2 regularization (<i>C</i> = 0.05). The probability <i>p</i> is mapped back to label units as (2<i>p</i>&#x2212;1) × mean |<i>y</i>|, so it can face the same hurdle as the regressors. It ignores the size of moves, which makes it robust to outliers but blind to asymmetric payoffs.</p>
+<h3>Random forest</h3>
+<p>40 trees, depth at most 4, at least 200 rows per leaf, each tree on a 30% sample of rows and 70% of features. Averaging many shallow trees trained on different samples (bagging) reduces variance; the large leaf size stops any tree from memorizing a few days.</p>
+<h3>LightGBM (production)</h3>
+<p>Gradient-boosted trees: 150 trees added one at a time, each fitting the errors of the ones before, scaled by a learning rate of 0.03. Trees have at most 8 leaves and depth 3, need 300 rows per leaf, see 80% of rows and features, and carry an L2 penalty of 10. It was chosen over ridge on research data only (see <code>reports/research-ridge</code>).</p>
+<h3>MLP neural network</h3>
+<p>One hidden layer of 16 units, weight decay 1.0, at most 40 passes, and early stopping on a 15% validation slice. Deliberately small: with this little signal, a larger network only fits more noise.</p>
+
+<h2 id="s7">7. Combining families: the scorecard</h2>
+<p>Each family model produces its own prediction <i>p</i><sub><i>f</i></sub>. Every 10 sessions, each family is graded on its trailing 126-day rank IC, using only predictions whose labels have already been realized:</p>
+<div class="eq"><math display="block"><msub><mi>IC</mi><mi>f</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mo>|</mo><mi>T</mi><mo>|</mo></mrow></mfrac><munder><mo>&#x2211;</mo><mrow><mi>t</mi><mo>&#x2208;</mo><mi>T</mi></mrow></munder><mi>corr</mi><mo>(</mo><mi>rank</mi><mo>(</mo><msub><mi>p</mi><mrow><mi>f</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>)</mo><mo>,</mo><mi>rank</mi><mo>(</mo><msub><mi>y</mi><mi>t</mi></msub><mo>)</mo><mo>)</mo><mo>,</mo><mspace width="1.5em"/>
+<msub><mi>w</mi><mi>f</mi></msub><mo>=</mo><mfrac><mrow><mi>max</mi><mo>(</mo><msub><mi>IC</mi><mi>f</mi></msub><mo>,</mo><mn>0</mn><mo>)</mo></mrow><mrow><msub><mo>&#x2211;</mo><mi>g</mi></msub><mi>max</mi><mo>(</mo><msub><mi>IC</mi><mi>g</mi></msub><mo>,</mo><mn>0</mn><mo>)</mo></mrow></mfrac></math>
+<span class="why">The rank IC is the Spearman correlation, across ETFs on each day, between the forecast and what happened; it is averaged over days with at least 5 ETFs. Families with negative recent skill get zero weight; if none is positive, all get equal weight. The combined forecast is <i>p</i> = Σ<sub><i>f</i></sub> <i>w</i><sub><i>f</i></sub><i>p</i><sub><i>f</i></sub>. <code>model/walkforward.py</code></span></div>
+<p><b>Conviction score.</b> For the dashboard, <i>p</i> is mapped to 0 to 100 as 100·Φ(<i>p</i>/<i>s</i>), where Φ is the normal distribution function and <i>s</i> is the standard deviation of the last 252 days of combined forecasts. 50 means no view; 84 means one standard deviation more bullish than usual.</p>
+<p><b>Smoothing.</b> Before pricing, forecasts are smoothed with an exponentially weighted average over past days only, with a half-life of <i>h</i> sessions. A 5-day forecast refreshed daily otherwise flips back and forth and trades on noise.</p>
+
+<h2 id="s8">8. From score to weight: risk-based pricing</h2>
+<p>A forecast is not a trade. Each ETF's forecast is converted into an expected return per session and must clear a hurdle priced from its costs and its risk:</p>
+<div class="eq"><math display="block">
+<msub><mi>&#x3BC;</mi><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>p</mi><mi>i</mi></msub><mspace width="0.2em"/><msub><mi>&#x3C3;</mi><mi>i</mi></msub><msqrt><mi>h</mi></msqrt></mrow><mi>h</mi></mfrac>
+<mspace width="1.5em"/>
+<msub><mtext>hurdle</mtext><mi>i</mi></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mspace width="0.2em"/><msub><mi>c</mi><mi>i</mi></msub></mrow><mi>H</mi></mfrac><mo>+</mo><mi>&#x3BA;</mi><mspace width="0.2em"/><msub><mi>&#x3C3;</mi><mi>i</mi></msub><mspace width="0.2em"/><mi>max</mi><mo>(</mo><msub><mi>&#x3C1;</mi><mi>i</mi></msub><mo>,</mo><mn>0</mn><mo>)</mo>
+<mspace width="1.5em"/>
+<msub><mtext>score</mtext><mi>i</mi></msub><mo>=</mo><mfrac><mrow><msub><mi>&#x3BC;</mi><mi>i</mi></msub><mo>&#x2212;</mo><msub><mtext>hurdle</mtext><mi>i</mi></msub></mrow><msub><mi>&#x3C3;</mi><mi>i</mi></msub></mfrac>
+</math><span class="why">The forecast <i>p</i> is in units of the asset's own <i>h</i>-day volatility, so multiplying by <i>σ</i>√<i>h</i> and dividing by <i>h</i> gives an expected return per session. <i>c</i> is the one-way trading cost (slippage plus half-spread); a round trip costs 2<i>c</i>, spread over the expected holding period <i>H</i> = <i>h</i>. <i>ρ</i> is the 60-day correlation with SPY, and <i>κ</i> = 0.02 is the risk charge: the portfolio already owns SPY, so risk that duplicates it must pay extra. In risk-off regimes <i>κ</i> is multiplied by 1.5. The score is edge per unit of risk. <code>model/pricing.py</code></span></div>
+<ol>
+  <li><b>Select:</b> rank ETFs with positive edge by score; take the top 6.</li>
+  <li><b>Hysteresis:</b> a name already held stays as long as it still clears the hurdle and ranks within the top 12 (6 × the rank buffer of 2). Without this, names hovering around sixth place are bought and sold every few days.</li>
+  <li><b>Size:</b> inverse-volatility weights within the 35% sleeve, capped at 10% of the portfolio per ETF; weight above a cap is redistributed to the others.</li>
+  <li><b>Leftover:</b> any unused sleeve goes to SPY, so "no edge" means "own the benchmark", not "hold cash".</li>
+</ol>
+
+<h2 id="s9">9. The regime filter</h2>
+<p>A day is risk-off when at least two of three stress signs agree: SPY closes below its 200-day average; VIX is more than one standard deviation above its 252-day mean; credit is widening by more than one standard deviation of its own 252-day history. It only raises the risk charge (×1.5); it never forces the sleeve out. The Lab's risk-on versus risk-off table splits every day by this flag. See <a href="insights.html#risk-off">Insight 7</a> for what it actually predicted.</p>
+
+<h2 id="s10">10. Execution, costs and the backtest</h2>
+<ul>
+  <li><b>Fills:</b> weights decided at the close of <i>t</i> earn the return from the open of <i>t</i>+1 to the open of <i>t</i>+2. A unit test builds a price series where open-to-open and close-to-close disagree and checks the engine uses the former.</li>
+  <li><b>Costs:</b> every traded dollar pays slippage (5 bps) plus a per-ETF half-spread (1 bp default; 5 bps for CPER, 3 for DBA, 2 for DBC, 1.5 for SLV, XLRE and XLC).</li>
+  <li><b>Dead-band:</b> a position is only traded if its target moved by more than 2% of the portfolio, which removes most small rebalancing trades.</li>
+  <li><b>Drift:</b> between trades, weights drift with prices, as they would in a real account.</li>
+</ul>
+
+<h2 id="s11">11. The Model Lab: strategies and blending</h2>
+<p>The Lab runs every strategy through the same pipeline: same features, same label and refit schedule, same pricing step, costs and fills. Only the signal changes. Each strategy is simulated as a sleeve on its own (the sleeve's 35% treated as 100%), then blended in the browser:</p>
+<div class="eq"><math display="block"><msub><mi>r</mi><mtext>total</mtext></msub><mo>=</mo><mi>c</mi><mspace width="0.2em"/><msub><mi>r</mi><mtext>SPY</mtext></msub><mo>+</mo><mo>(</mo><mn>1</mn><mo>&#x2212;</mo><mi>c</mi><mo>)</mo><munder><mo>&#x2211;</mo><mi>k</mi></munder><msub><mi>w</mi><mi>k</mi></msub><mspace width="0.2em"/><mo>(</mo><msubsup><mi>r</mi><mi>k</mi><mtext>gross</mtext></msubsup><mo>&#x2212;</mo><mi>m</mi><mspace width="0.2em"/><msubsup><mi>s</mi><mi>k</mi><mtext>slip</mtext></msubsup><mo>&#x2212;</mo><msubsup><mi>s</mi><mi>k</mi><mtext>spread</mtext></msubsup><mo>)</mo></math>
+<span class="why"><i>c</i> is the SPY core slider, <i>w</i><sub><i>k</i></sub> are the normalized slider weights, and <i>m</i> = slider slippage ÷ 5 bps rescales the stored slippage cost of the same trades. Blending daily returns is the same as running the sleeves side by side with daily rebalancing between them. It slightly overstates costs, because two sleeves that trade in opposite directions would net out in one account.</span></div>
+<table>
+<thead><tr><th>Group</th><th>Strategy</th><th>Signal</th></tr></thead>
+<tbody>
+<tr><td>Models</td><td>Ridge, Logistic, Random forest, LightGBM, MLP</td><td>The scorecard of section 7 with that learner in every family.</td></tr>
+<tr><td rowspan="4">Ensembles</td><td>Mean</td><td>Average of the five model forecasts.</td></tr>
+<tr><td>Rank average</td><td>Average of each model's cross-sectional percentile rank, mapped through the inverse normal Φ<sup>&#x2212;1</sup> and rescaled to forecast units. Immune to one model having a larger scale.</td></tr>
+<tr><td>IC-weighted</td><td>Models weighted by their trailing 126-day rank IC (negative clipped to zero), using only labels realized <i>h</i>+1 days earlier.</td></tr>
+<tr><td>Trees</td><td>Average of random forest and LightGBM.</td></tr>
+<tr><td>Rules</td><td>12-1 momentum, low volatility, 50-day trend</td><td>A single feature, z-scored across ETFs each day and put into forecast units. No learning; they face the same hurdle.</td></tr>
+<tr><td>Families</td><td>Momentum, volatility, volume, cross asset, macro, curve</td><td>LightGBM's prediction from one family alone, to show where the skill (if any) lives.</td></tr>
+<tr><td>Firm-style</td><td>v2 long-only, v2 130/30, v2 pre-registered</td><td>The frozen research v2 portfolios (section 15), converted to sleeve returns.</td></tr>
+<tr><td>Baseline</td><td>Naive sleeve</td><td>Inverse-volatility across every eligible ETF, no signal.</td></tr>
+<tr><td>Standalone</td><td>SPY, 60/40</td><td>Benchmarks; the core slider does not apply.</td></tr>
+</tbody></table>
+<p><b>Unit scale.</b> Rules and the rank ensemble produce z-scores, not forecasts. To face the same hurdle they are multiplied by the trailing 252-day average cross-sectional standard deviation of the mean ensemble, so a +1 z-score means "as bullish as a typical one-standard-deviation model forecast".</p>
+
+<h2 id="s12">12. Every metric on the Lab</h2>
+<p>All metrics use daily returns <i>r</i><sub><i>t</i></sub>, 252 days a year, and a zero risk-free rate unless stated. Excess return <i>e</i><sub><i>t</i></sub> = <i>r</i><sub><i>t</i></sub> &#x2212; <i>r</i><sub>SPY,<i>t</i></sub>.</p>
+<div class="scroll"><table>
+<thead><tr><th>Metric</th><th>Formula</th><th>Reading it</th></tr></thead>
+<tbody>
+<tr><td>CAGR</td><td>(Π(1+<i>r</i><sub><i>t</i></sub>))<sup>252/<i>n</i></sup> &#x2212; 1</td><td>Compound annual growth.</td></tr>
+<tr><td>Excess vs SPY</td><td>CAGR &#x2212; CAGR<sub>SPY</sub></td><td>The project's headline number.</td></tr>
+<tr><td>Sharpe</td><td>mean(<i>r</i>)/sd(<i>r</i>) × √252</td><td>Return per unit of total risk. Rewards smoothness, so a bond-heavy mix can win it while losing on return.</td></tr>
+<tr><td>Sortino</td><td>mean(<i>r</i>)/√(mean(min(<i>r</i>,0)<sup>2</sup>)) × √252</td><td>Like Sharpe, counting only downside moves as risk.</td></tr>
+<tr><td>Max drawdown</td><td>min<sub><i>t</i></sub> (<i>V</i><sub><i>t</i></sub>/max<sub><i>s</i>&#x2264;<i>t</i></sub><i>V</i><sub><i>s</i></sub> &#x2212; 1)</td><td>Worst fall from a previous peak.</td></tr>
+<tr><td>Calmar</td><td>CAGR / |max drawdown|</td><td>Growth per unit of worst pain.</td></tr>
+<tr><td>Beta, alpha</td><td>β = cov(<i>r</i>,<i>r</i><sub>SPY</sub>)/var(<i>r</i><sub>SPY</sub>); α = 252(mean(<i>r</i>) &#x2212; β mean(<i>r</i><sub>SPY</sub>))</td><td>Market exposure, and return not explained by it.</td></tr>
+<tr><td>Tracking error</td><td>sd(<i>e</i>) × √252</td><td>How far the strategy wanders from SPY.</td></tr>
+<tr><td>Information ratio</td><td>mean(<i>e</i>)/sd(<i>e</i>) × √252</td><td>Sharpe of the bet against SPY. Above 0.5 sustained is very good.</td></tr>
+<tr><td>Day win rate</td><td>share of days with <i>r</i><sub><i>t</i></sub> &gt; 0</td><td>Mostly reflects the market.</td></tr>
+<tr><td>Months above SPY</td><td>share of calendar months beating SPY, counting months that differ by more than 0.01%</td><td>The tolerance stops months where the sleeve sat entirely in SPY from counting as losses.</td></tr>
+<tr><td>Sleeve used</td><td>average share of the sleeve held in non-SPY ETFs</td><td>Low means the strategy mostly is SPY.</td></tr>
+<tr><td>Trade win rate, beat-SPY rate</td><td>a trade is one continuous holding of an ETF; win if it rose, beat if it rose more than SPY over the same days</td><td>The win rate flatters any long-only strategy; read the beat-SPY rate.</td></tr>
+<tr><td>Profit factor</td><td>Σ winning trade contributions / Σ losing ones</td><td>Above 1 means winners outweigh losers in total.</td></tr>
+<tr><td>Rank IC</td><td>daily Spearman correlation of signal and realized label across sleeve ETFs, averaged</td><td>Forecasting skill independent of portfolio construction.</td></tr>
+<tr><td>IC t-stat</td><td>mean(IC)/sd(IC) × √(<i>n</i>/<i>h</i>)</td><td>Dividing <i>n</i> by <i>h</i> corrects for overlapping <i>h</i>-day labels, which make consecutive daily ICs nearly duplicates.</td></tr>
+<tr><td>Hit rate</td><td>share of (ETF, day) pairs where the signal's sign matched the label's</td><td>50% is chance.</td></tr>
+<tr><td>Calibration deciles</td><td>average forward return by signal decile, in bps</td><td>A useful signal rises from decile 1 to 10.</td></tr>
+<tr><td>Rank IC by year</td><td>the rank IC averaged within each calendar year</td><td>Shows whether skill is steady or comes from one lucky year.</td></tr>
+<tr><td>Correlation heatmap</td><td>correlation of daily excess returns versus SPY between strategies</td><td>Two strategies near 1 are the same bet; blending them adds nothing.</td></tr>
+<tr><td>What-if curves</td><td>the blend recomputed at every core weight from 0% to 100% and at every slippage, each relative to SPY in that period</td><td>Shows whether an edge survives more sleeve or higher costs.</td></tr>
+</tbody></table></div>
+<h3>Six-factor alpha</h3>
+<p>Monthly returns in excess of T-bills are regressed on six known return sources: the stock market, small caps (SMB), value (HML) and momentum (MOM) from Kenneth French's data library, plus a bond factor (IEF minus T-bills) and a commodity factor (DBC minus T-bills):</p>
+<div class="eq"><math display="block"><msub><mi>r</mi><mi>m</mi></msub><mo>&#x2212;</mo><msub><mi>r</mi><mrow><mi>f</mi><mo>,</mo><mi>m</mi></mrow></msub><mo>=</mo><mi>&#x3B1;</mi><mo>+</mo><munderover><mo>&#x2211;</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mn>6</mn></munderover><msub><mi>&#x3B2;</mi><mi>j</mi></msub><msub><mi>F</mi><mrow><mi>j</mi><mo>,</mo><mi>m</mi></mrow></msub><mo>+</mo><msub><mi>&#x3B5;</mi><mi>m</mi></msub></math>
+<span class="why">Annualized alpha = 12<i>α</i>. Its t-statistic uses Newey-West standard errors with 3 lags, which allow for autocorrelated residuals. Months with fewer than 15 trading days in the selected period are dropped. Alpha here is return that none of the six well-known premia explain: the closest thing to evidence of skill on this page.</span></div>
+
+<h2 id="s13">13. Is it luck? DSR, bootstrap, optimizer</h2>
+<h3>Deflated Sharpe ratio</h3>
+<p>Testing many strategies and keeping the best inflates its Sharpe ratio. Following Bailey and López de Prado, the expected maximum Sharpe among <i>N</i> unskilled trials is</p>
+<div class="eq"><math display="block"><msub><mi>SR</mi><mn>0</mn></msub><mo>=</mo><msqrt><mrow><mi>V</mi></mrow></msqrt><mrow><mo>(</mo><mo>(</mo><mn>1</mn><mo>&#x2212;</mo><mi>&#x3B3;</mi><mo>)</mo><msup><mi>&#x3A6;</mi><mrow><mo>&#x2212;</mo><mn>1</mn></mrow></msup><mo>(</mo><mn>1</mn><mo>&#x2212;</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><mo>)</mo><mo>+</mo><mi>&#x3B3;</mi><msup><mi>&#x3A6;</mi><mrow><mo>&#x2212;</mo><mn>1</mn></mrow></msup><mo>(</mo><mn>1</mn><mo>&#x2212;</mo><mfrac><mn>1</mn><mrow><mi>N</mi><mi>e</mi></mrow></mfrac><mo>)</mo><mo>)</mo></mrow>
+<mspace width="1.5em"/>
+<mi>DSR</mi><mo>=</mo><mi>&#x3A6;</mi><mrow><mo>(</mo><mfrac><mrow><mo>(</mo><mover><mi>SR</mi><mo>^</mo></mover><mo>&#x2212;</mo><msub><mi>SR</mi><mn>0</mn></msub><mo>)</mo><msqrt><mrow><mi>T</mi><mo>&#x2212;</mo><mn>1</mn></mrow></msqrt></mrow><msqrt><mrow><mn>1</mn><mo>&#x2212;</mo><msub><mi>&#x3B3;</mi><mn>3</mn></msub><mover><mi>SR</mi><mo>^</mo></mover><mo>+</mo><mfrac><mrow><msub><mi>&#x3B3;</mi><mn>4</mn></msub><mo>&#x2212;</mo><mn>1</mn></mrow><mn>4</mn></mfrac><msup><mover><mi>SR</mi><mo>^</mo></mover><mn>2</mn></msup></mrow></msqrt></mfrac><mo>)</mo></mrow></math>
+<span class="why"><i>V</i> is the variance of Sharpe ratios across the trials (in the Lab, <i>N</i> is the number of sleeve strategies on the page and <i>V</i> the variance of their information ratios), <i>γ</i> ≈ 0.5772 is Euler's constant, <i>Ŝ</i>R is the per-day information ratio of the strategy against SPY, <i>T</i> the number of days, and <i>γ</i><sub>3</sub>, <i>γ</i><sub>4</sub> the skew and kurtosis of its excess returns. DSR is the probability that the true information ratio is above zero after paying for every strategy tried. Fat tails and negative skew lower it.</span></div>
+<h3>Block bootstrap</h3>
+<p>The "Could it be luck?" chart resamples the blend's daily excess returns 1,000 times with a stationary bootstrap: start at a random day, and each next day either continue in order or, with probability 1/21, jump to a new random day. Blocks of about a month keep volatility clustering and autocorrelation intact, which an ordinary shuffle would destroy. The share of resamples with positive mean excess return estimates the probability that the true edge is positive.</p>
+<h3>Optimize on research</h3>
+<p>The button searches slider weights to maximize research-period Sharpe of the total portfolio: 1,500 random weight vectors (each strategy included with probability 0.35, exponential weights), then 1,500 steps of hill climbing that nudge one weight at a time. Ensembles are excluded because they are already blends. It exists to show the trap: the result is fit to research noise, and the holdout column shows how much of it survives.</p>
+
+<h2 id="s14">14. Horizons: 1, 5 and 21 sessions</h2>
+<p>The Horizon switch loads a full rebuild of the Lab at that horizon. Pre-registered as Amendment 3 before any run:</p>
+<table>
+<thead><tr><th>Setting</th><th>Follows the horizon?</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Label length and training gap (<i>h</i>, <i>h</i>+1)</td><td>Yes</td><td>Defines the question; the gap prevents look-ahead.</td></tr>
+<tr><td>Hurdle holding period <i>H</i> and smoothing half-life</td><td>Yes (= <i>h</i>)</td><td>Costs are spread over the expected hold; smoothing should match the forecast's life.</td></tr>
+<tr><td>Lab model refit (every 5 sessions)</td><td>No</td><td>Keeps compute equal and isolates the effect of the label. Refitting daily at <i>h</i>=1 would change two things at once.</td></tr>
+<tr><td>v2 rebalance (every <i>h</i>), alpha scaling √<i>h</i>, cost amortization over 20 sessions, combiner refit about every 20 sessions</td><td>Yes</td><td>Rebalance once per forecast; express alpha over the same window; keep cost charges comparable per unit of time.</td></tr>
+<tr><td>Assumed IC (0.02)</td><td>No</td><td>Not tuned per horizon.</td></tr>
+</tbody></table>
+<p>All horizon results are informational. Production and both paper tracks stay at 5 sessions; switching would need its own forward test. Results are in <a href="insights.html#ic-horizon">Insight 6</a> and the Lab's horizon table.</p>
+
+<h2 id="s15">15. Research v2: the firm-style track</h2>
+<p>A second, independent pipeline modelled on how systematic firms build cross-asset portfolios. The full write-up, including what top firms do and why, is in <a href="https://github.com/aarav-wadhwani/quant-lab/blob/main/docs/research/firm-methods.md">docs/research/firm-methods.md</a>; the essentials:</p>
+<h3>Residual returns</h3>
+<div class="eq"><math display="block"><msubsup><mi>r</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi></mrow><mtext>res</mtext></msubsup><mo>=</mo><msub><mi>r</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi></mrow></msub><mo>&#x2212;</mo><msub><mi>&#x3B2;</mi><mrow><mi>i</mi><mo>,</mo><mi>t</mi><mo>&#x2212;</mo><mn>1</mn></mrow></msub><mspace width="0.2em"/><msub><mi>r</mi><mrow><mtext>SPY</mtext><mo>,</mo><mi>t</mi></mrow></msub></math>
+<span class="why">252-day rolling beta, lagged one day so the residual is known at <i>t</i>. Signals are scored against residual returns, so they are rewarded for picking assets that beat their market exposure, not for owning more market.</span></div>
+<h3>Eighteen signals in six categories</h3>
+<table>
+<thead><tr><th>Category</th><th>Signals</th></tr></thead>
+<tbody>
+<tr><td>Momentum</td><td>1, 3 and 12-month time-series momentum; 12-1 cross-sectional momentum; 12-1 residual momentum; moving-average trend; nearness to the 52-week high</td></tr>
+<tr><td>Reversal</td><td>5-day residual reversal; 60-day s-score (mean reversion of cumulative residuals)</td></tr>
+<tr><td>Low risk</td><td>Low volatility; betting against beta; lottery (penalize the largest daily gain of the past month); idiosyncratic volatility</td></tr>
+<tr><td>Carry</td><td>What an asset earns if prices do not move: yield over the 3-month T-bill plus one year of roll-down for bond ETFs (plus the BAA credit spread for credit funds), the interest-rate differential for currency ETFs, and dividend yield for equity ETFs. Z-scored within each asset class so units never mix.</td></tr>
+<tr><td>Seasonal and volume</td><td>Average return of the same calendar month over the previous 1 to 10 years; volume shock (21-day versus 252-day average log volume)</td></tr>
+<tr><td>Value and skew</td><td>5-year reversal (value proxy); negative skewness</td></tr>
+</tbody></table>
+<p>Each signal is winsorized at ±3 standard deviations across ETFs and re-standardized daily. Combiners: <b>equal</b> (average of available signals, re-standardized), <b>category</b> (average within each category, then across categories), <b>IC-weighted</b> (half equal weight, half trailing 504-day positive IC, labels realized <i>h</i>+1 days earlier), <b>ridge</b> and <b>LightGBM</b> (trained on the last 756 days of vol-scaled residual labels, refit about every 20 sessions).</p>
+<h3>From score to alpha: Grinold and Kahn</h3>
+<div class="eq"><math display="block"><msub><mi>&#x3B1;</mi><mi>i</mi></msub><mo>=</mo><mi>IC</mi><mo>&#x22C5;</mo><msubsup><mi>&#x3C3;</mi><mi>i</mi><mtext>res</mtext></msubsup><msqrt><mi>h</mi></msqrt><mo>&#x22C5;</mo><msub><mi>z</mi><mi>i</mi></msub><mo>,</mo><mspace width="1em"/><mi>IC</mi><mo>=</mo><mn>0.02</mn></math>
+<span class="why">The standard "alpha = IC × volatility × score" rule. It turns a z-score into an expected residual return that is small, sized to each asset's risk, and comparable across assets. The assumed IC is deliberately below the measured development IC to stay conservative. The fundamental law (IR ≈ IC × √breadth) explains why independent bets matter more than more signals.</span></div>
+<h3>The optimizer</h3>
+<div class="eq"><math display="block"><munder><mi>max</mi><mi>w</mi></munder><mspace width="0.4em"/><msup><mi>&#x3B1;</mi><mi>T</mi></msup><mi>w</mi><mo>&#x2212;</mo><munder><mo>&#x2211;</mo><mi>i</mi></munder><mfrac><msub><mi>c</mi><mi>i</mi></msub><mi>A</mi></mfrac><mo>|</mo><msub><mi>w</mi><mi>i</mi></msub><mo>&#x2212;</mo><msub><mi>w</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><mo>|</mo><mo>&#x2212;</mo><mi>b</mi><munder><mo>&#x2211;</mo><mi>i</mi></munder><msubsup><mi>w</mi><mi>i</mi><mo>&#x2212;</mo></msubsup></math>
+<span class="why">Subject to: weights sum to 1; long weights at most 20% each (SPY uncapped); portfolio beta Σβ<sub><i>i</i></sub><i>w</i><sub><i>i</i></sub> within the band; annualized tracking error √((<i>w</i>&#x2212;<i>b</i><sub>SPY</sub>)<sup>T</sup>Σ(<i>w</i>&#x2212;<i>b</i><sub>SPY</sub>)·252) at most the budget (3% or 6%). For 130/30: shorts at most 10% per name and 30% in total, easy-to-borrow names only, longs at most 130%. <i>A</i> = 20/<i>h</i> spreads the cost of a trade over about 20 sessions of holding; <i>b</i> is the borrow charge. Σ is the Ledoit-Wolf shrunk covariance of the last 252 days, which pulls noisy sample correlations toward a stable average. Solved with Clarabel via cvxpy; if a solve ever failed, the previous weights were kept (it never did: 1,706 of 1,706 optimal). <code>v2/portfolio.py</code></span></div>
+<p>Arms: the pre-registered run used a beta band of 0.9 to 1.1 and long-only; Amendment 2 added arm A (long-only, beta 0.98 to 1.02) and arm B (130/30, beta 0.98 to 1.02, 50 bps a year borrow). Results and the reasons for each amendment are in the <a href="https://github.com/aarav-wadhwani/quant-lab/blob/main/docs/research/preregistration.md">pre-registration log</a>.</p>
+
+<h2 id="s16">16. Overfitting controls</h2>
+<ul>
+  <li><b>Held-out data, used once.</b> Production choices were made on 2010 to mid-2023. The holdout (from July 2023) was run once against gates written beforehand: information ratio above 0.3, beat the naive sleeve on Sharpe, drawdown within 5 points of SPY, tracking error below 6%. It failed, and the result is published (<code>reports/holdout</code>).</li>
+  <li><b>Pre-registration.</b> v2's protocol, splits (development 2010 to 2017, validation 2018 to mid-2023), trial grid, selection rule and gates were committed before running. Each change since is a numbered, dated amendment committed before its run.</li>
+  <li><b>Trial registry.</b> Every configuration tried is saved with its returns (<code>reports/v2/trials*.csv</code>), so the number of trials is known and charged for.</li>
+  <li><b>Probability of backtest overfitting (PBO).</b> Combinatorially symmetric cross-validation: split the history into 16 blocks; for each of the 12,870 ways to choose 8 blocks as "in-sample", pick the trial with the best in-sample Sharpe and record where it ranks out of sample. PBO is the share of splits where the in-sample winner ranks at or below the out-of-sample median. 0.5 means picking the winner is no better than chance.</li>
+  <li><b>Deflated Sharpe ratio</b> as in section 13, with <i>N</i> equal to the full trial count.</li>
+</ul>
+
+<h2 id="s17">17. Paper trading</h2>
+<ul>
+  <li><b>Production:</b> a GitHub Actions job runs after every close, rebuilds features, retrains on schedule, computes targets, and sends notional (fractional) market orders to an Alpaca paper account to fill at the next session. Logs in <code>live/</code> are forward-only: nothing is ever back-filled.</li>
+  <li><b>v2 130/30 (separate paper book):</b> the frozen configuration <code>B|base|equal|te6</code> with beta 0.98 to 1.02. Whole-share orders (fractional shares cannot be shorted), rounded toward zero; a position never crosses from long to short in one order; shorts only in easy-to-borrow names. A shadow book replays the logged targets at model prices so execution slippage can be measured.</li>
+  <li><b>Stop rules for v2</b>, fixed in advance: stop if cumulative return falls more than 10 points behind SPY, or 63-day tracking error exceeds 9%.</li>
+</ul>
+
+<h2 id="s18">18. Parameter table</h2>
+<div class="scroll"><table>
+<thead><tr><th>Parameter</th><th class="num">Value</th><th>Rationale</th></tr></thead>
+<tbody>
+<tr><td>Core / sleeve</td><td class="num">65% / 35%</td><td>Limits damage from a sleeve without skill; enough sleeve to matter.</td></tr>
+<tr><td>Max per ETF, max names</td><td class="num">10%, 6</td><td>Diversification inside the sleeve.</td></tr>
+<tr><td>Training window</td><td class="num">504 sessions</td><td>About two years: includes a regime change, still adaptive.</td></tr>
+<tr><td>Refit cadence</td><td class="num">5 sessions</td><td>Matches the weekly horizon; identical in backtest and live.</td></tr>
+<tr><td>Family re-weight / IC lookback</td><td class="num">10 / 126 sessions</td><td>Biweekly, as in the Copper Scorecard; six months of evidence.</td></tr>
+<tr><td>VIF threshold</td><td class="num">10</td><td>Conventional cut-off for harmful collinearity.</td></tr>
+<tr><td>Label clip</td><td class="num">±5</td><td>Caps the influence of crash days.</td></tr>
+<tr><td>Risk charge κ, risk-off multiplier</td><td class="num">0.02, 1.5×</td><td>Price of overlap with the core; higher when markets are stressed.</td></tr>
+<tr><td>Rank buffer</td><td class="num">2×</td><td>Hysteresis to cut churn.</td></tr>
+<tr><td>Slippage, dead-band</td><td class="num">5 bps, 2%</td><td>Conservative for liquid ETFs at the open; ignore tiny rebalances.</td></tr>
+<tr><td>v2 TE budgets, max weight</td><td class="num">3% or 6%, 20%</td><td>Tight to moderate active risk.</td></tr>
+<tr><td>v2 assumed IC, covariance window</td><td class="num">0.02, 252</td><td>Below measured IC; one year of daily data with shrinkage.</td></tr>
+</tbody></table></div>
+
+<h2 id="s19">19. Known limitations and deviations</h2>
+<ul>
+  <li><b>Survivorship and selection of the universe.</b> The ETFs were chosen in 2026 knowing they still exist. Effects are small for broad sector and asset-class funds, but not zero.</li>
+  <li><b>Costs are modelled, not measured.</b> The paper tracks will show actual fills; until then, costs are assumptions.</li>
+  <li><b>The holdout has been seen.</b> Anything decided after July 2023 results were viewed (the v2 amendments, the horizon study) cannot claim holdout evidence. Only forward paper results can.</li>
+  <li><b>Borrow charge in the v2 optimizer at other horizons.</b> The optimizer's objective charges five days of borrow per rebalance regardless of horizon. At <i>h</i> = 5, including the frozen paper track, this is correct. At <i>h</i> = 1 it overprices borrow (five days charged for a one-day hold) and at <i>h</i> = 21 it underprices it, so the 1-day and 21-day 130/30 trials short slightly less and slightly more than intended. Realized returns are unaffected in accounting terms: the simulation charges borrow on actual short balances every day. Correcting this would be a logged amendment, not a silent rerun.</li>
+  <li><b>Lab blending is an approximation</b> of running strategies in one account (see section 11).</li>
+</ul>
+<p class="note">This page describes the code on the main branch of <a href="https://github.com/aarav-wadhwani/quant-lab">quant-lab</a>. Not investment advice.</p>
+</main>
+</body>
+</html>

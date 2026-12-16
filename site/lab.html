@@ -87,7 +87,7 @@ tbody tr.blend td { font-weight: 650; }
 </head>
 <body>
 <main>
-<div class="crumb"><a href="./">← Dashboard</a></div>
+<div class="crumb"><a href="./">← Dashboard</a> · <a href="methods.html">How it works (methods)</a> · <a href="insights.html">Insights</a></div>
 <h1>Model Lab</h1>
 <p class="muted">Every model, ensemble, rule and signal family below uses the same features, the same label (its horizon is set by the Horizon switch: 1, 5 or 21 sessions), the same refit cadence, the same risk-based pricing step, and the same costs and next-open fills. The only thing that changes is the signal. Mix them with the sliders and every number on the page recomputes.</p>
 <div class="warn"><b>Read the holdout honestly.</b> Model choices for production were made on the research period only. The holdout is shown for information. Picking whichever strategy happens to look best on the holdout would quietly turn it back into training data. The <i>Optimize on research</i> button shows how big that trap is.</div>
@@ -203,7 +203,7 @@ tbody tr.blend td { font-weight: 650; }
   <dt>Sleeve used</dt><dd>Average share of the sleeve actually invested in non-SPY ETFs. When nothing clears the hurdle, the sleeve sits in SPY, so a low number means the strategy mostly is SPY.</dd>
   <dt>Trade win rate, beat-SPY rate</dt><dd>A trade is one continuous holding of an ETF in the sleeve. Win: the ETF rose while held. Beat SPY: it rose more than SPY over the same days.</dd>
   <dt>Profit factor</dt><dd>Sum of winning trade contributions over the sum of losing ones.</dd>
-  <dt>Rank IC, hit rate</dt><dd>Daily Spearman correlation between signal and realized 5-day return across sleeve ETFs; hit rate is how often the signal's sign matched the outcome.</dd>
+  <dt>Rank IC, hit rate</dt><dd>Daily Spearman correlation between signal and the realized return over the page's horizon across sleeve ETFs; hit rate is how often the signal's sign matched the outcome.</dd>
   <dt>DSR</dt><dd>Probability that the true information ratio is above zero after deflating for the number of strategies tested, skew and fat tails (Bailey and Lopez de Prado).</dd>
   <dt>Costs</dt><dd>Slippage (slider) plus a per-ETF half-spread on every traded dollar. Changing slippage re-prices the same trades; it does not re-run the strategy.</dd>
 </dl>
