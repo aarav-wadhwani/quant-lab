@@ -49,3 +49,19 @@ def test_horizon_settings_match_preregistration():
         assert c["model"]["label_horizon"] == c["portfolio"]["hold_horizon_days"] == c["portfolio"]["signal_halflife"] == h
     assert [_refit_every(h) for h in (1, 5, 21)] == [20, 4, 1]
     assert out_path(5).name == "lab.json" and out_path(21).name == "lab_h21.json"
+
+
+def test_borrow_charge_scales_with_rebalance_interval():
+    """Correction 2: the optimizer charges borrow for the h sessions a short is held."""
+    from quantlab.v2.portfolio import TEOptimizer
+
+    t = ["SPY", "A", "B"]
+    ls = {"max_short_name": 0.1, "max_short_total": 0.3, "borrow_bps": 50}
+    vals = []
+    for h in (1, 5, 21):
+        opt = TEOptimizer(t, te=0.05, max_w=0.2, beta_bounds=[0.9, 1.1], long_short=ls, hold_days=h)
+        opt.wl.value, opt.ws.value = np.zeros(3), np.array([0.0, 0.1, 0.0])
+        for p, v in ((opt.alpha, np.zeros(3)), (opt.cost, np.zeros(3)), (opt.w0, opt.w.value)):
+            p.value = v
+        vals.append(-float(opt.prob.objective.value))
+    assert np.allclose(vals, [0.005 / 252 * h * 0.1 for h in (1, 5, 21)])

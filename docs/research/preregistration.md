@@ -181,3 +181,39 @@ in total). Reported per horizon: the best development trial, and the frozen conf
 **Model Lab:** every model, ensemble, rule and family rebuilt at h = 1 and h = 21, with a horizon
 switch and a cross-horizon table. Choosing a horizon from these results is not allowed; a new
 horizon for production would need its own forward paper test.
+
+## Corrections 1 and 2: bug fixes (logged 2026-12-16, before any rerun)
+
+Neither correction changes a strategy, a parameter, a gate or a selection. Both fix code that did
+not do what this document says it does. Every affected result is rerun with the cached data used
+the first time (no refresh), and the original outputs are kept beside the corrected ones.
+
+**Correction 1: the dead-band left portfolios unbalanced.** In `backtest/engine.py`, a position
+whose target moved by less than the dead-band kept its old weight while other positions traded to
+new targets, and nothing rescaled the total. A backtest could therefore hold more or less than
+100% with no financing charge. Measured on the naive sleeve: 102.4% invested on average as a full
+portfolio (95% to 112%) and 112.5% when the Lab simulates the sleeve on its own (93% to 135%).
+The live order planner (`live/broker_alpaca.py: plan_orders`) had the same flaw in dollar terms.
+Fix, in both places: non-core positions follow the dead-band as before; the SPY core absorbs the
+difference so weights always sum to its target total. If that would make the core negative, every
+position trades to target that day. Reruns: production research backtest (LightGBM and ridge), the
+production holdout, and the Model Lab at all three horizons. The original holdout report is kept
+in `reports/holdout/original/`; the corrected one replaces it as the current result and is judged
+on the same gates. This is a second run of the holdout, recorded here as such, and it may not be
+used to change anything about the strategy.
+
+**Correction 2: borrow charge in the v2 optimizer at other horizons.** The objective charged five
+days of borrow per rebalance at every horizon instead of one rebalance interval (h sessions). The
+simulation's daily borrow accounting was already correct. Fix: charge h days. At h = 5 nothing
+changes, so the frozen paper track and every 5-day result are unaffected. Reruns: arm B at h = 1
+and h = 21, the frozen horizon series, and the Amendment 3 comparison and PBO.
+
+**Result of Corrections 1 and 2 (2026-12-16).** Holdout rerun: still FAIL on the same two gates
+(information ratio -0.42 against the 0.3 required; Sharpe 0.98 below the naive sleeve). Excess
+return vs SPY -1.4% a year, against -2.4% originally. Checking that change found a second
+effect that is not a bug: PR #1's cache fix changed the order of tickers, which changes LightGBM's
+random row subsampling. On identical data, row order alone moved the research excess return from
+-1.56% to -1.97% a year, and Correction 1 then moved it to -2.12%. The original preference for LightGBM
+over ridge is now within that noise. Production is not changed by these results. Correction 2 left
+every 5-day result identical (checked to 0.0) and moved the 1-day and 21-day 130/30 trials slightly;
+full figures in `reports/corrections/`.

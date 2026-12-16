@@ -6,6 +6,7 @@ locally under data/raw and is never committed to the repository.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -88,7 +89,7 @@ def load_prices(
     """Load the cached panel and, if refresh, append any missing sessions from yfinance."""
     cache = Path(cache_dir) / "prices.parquet"
     cache.parent.mkdir(parents=True, exist_ok=True)
-    panel = None
+    panel, changed = None, False
     if cache.exists():
         panel = Panel.from_long(pd.read_parquet(cache))
         if set(tickers) - set(panel.tickers):
@@ -96,8 +97,9 @@ def load_prices(
         else:
             panel = panel.select(tickers)  # never let extra cached tickers leak into the universe
     if panel is None:
-        panel = download_yf(tickers, start)
+        panel, changed = download_yf(tickers, start), True
     elif refresh:
+        changed = True
         # Re-pull a short overlap so late corrections and new dividends adjust history consistently.
         recent = download_yf(tickers, (panel.index[-1] - pd.Timedelta(days=10)).strftime("%Y-%m-%d"))
         ratio = (recent.close / panel.close.reindex(recent.index)).iloc[0]
@@ -109,9 +111,14 @@ def load_prices(
                 old = getattr(panel, f)
                 fields[f] = pd.concat([old.loc[old.index < recent.index[0]], getattr(recent, f)])
             panel = Panel(**fields)
+    if changed:
+        # Write only new data, before any truncation, and atomically: a reader in another process never
+        # sees a half-written file, and a call with `end` no longer cuts later sessions out of the cache.
+        tmp = cache.with_suffix(f".{os.getpid()}.tmp")
+        panel.to_long().to_parquet(tmp, index=False)
+        os.replace(tmp, cache)
     if end is not None:
         panel = panel.truncate(end)
-    panel.to_long().to_parquet(cache, index=False)
     return panel
 
 

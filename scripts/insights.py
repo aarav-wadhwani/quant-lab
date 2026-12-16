@@ -113,8 +113,7 @@ def build() -> dict:
                  "signal added a little on top of the naive sleeve. Third, trading on that signal cost nearly as much as it earned. On the holdout "
                  f"the edge before costs shrank to {pct(ph['edge'], 2, True)} and costs were {pct(-ph['cost'], 2)}, leaving the model behind the "
                  "naive sleeve. The slower, cheaper strategies (the 21-day rebuilds and the v2 portfolios) keep more of their edge. Figures are "
-                 "arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio. Both sleeves are affected by a known dead-band accounting "
-                 "issue that can leave a backtest slightly over-invested (methods, section 19)."),
+                 "arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio."),
         "period": "Research 2010 to mid-2023 (holdout from July 2023 noted)",
         "source": "site/data/lab.json (gross and cost series)",
         "chart": {"type": "grouped", "unit": "pct", "series": [["edge", "Edge over the naive sleeve, before costs"], ["cost", "Trading costs"]],
@@ -324,23 +323,40 @@ def build() -> dict:
         "chart": None,
     })
 
-    # 11. Higher Sharpe, worse result
-    hs = json.loads((REP / "holdout" / "summary.json").read_text())["stats"]
-    rs = json.loads((REP / "research" / "summary.json").read_text())["stats"]
-    assert hs["Strategy"]["Sharpe"] > rs["Strategy"]["Sharpe"] and hs["Strategy"]["Excess CAGR vs SPY"] < rs["Strategy"]["Excess CAGR vs SPY"]
-    assert all(x["Naive sleeve"]["Sharpe"] > x["Strategy"]["Sharpe"] for x in (rs, hs))
+    # 11. Row order alone moved the production model's result
+    at = json.loads((REP / "corrections" / "attribution.json").read_text())
+    rp, rc = at["research"]["Strategy"]["published"], at["research"]["Strategy"]["current_code_old_engine"]
+    hp, hc = at["holdout"]["Strategy"]["published"], at["holdout"]["Strategy"]["current_code_old_engine"]
+    nr = at["research"]["Naive sleeve"]
+    d_r = rc["Excess CAGR vs SPY"] - rp["Excess CAGR vs SPY"]
+    d_h = hc["Excess CAGR vs SPY"] - hp["Excess CAGR vs SPY"]
+    assert abs(nr["published"]["Sharpe"] - nr["current_code_old_engine"]["Sharpe"]) < 1e-9, "data no longer identical"
+    assert abs(d_r) > 0.002, "row-order effect no longer material"
+    pub = {p: json.loads((REP / "corrections" / f"published_{p}.json").read_text())["stats"]["Strategy"]["Sharpe"] for p in ("research", "research-ridge")}
+    lg_pub, rd_pub = pub["research"], pub["research-ridge"]
+    lg_now = json.loads((REP / "research" / "summary.json").read_text())["stats"]["Strategy"]["Sharpe"]
+    rd_now = json.loads((REP / "research-ridge" / "summary.json").read_text())["stats"]["Strategy"]["Sharpe"]
     out.append({
-        "id": "holdout-sharpe",
-        "title": "On the holdout, the strategy got better and fell further behind",
-        "claim": (f"Production's Sharpe ratio rose from {rs['Strategy']['Sharpe']:.2f} in research to {hs['Strategy']['Sharpe']:.2f} on the holdout, "
-                  f"while its shortfall to SPY widened from {pct(-rs['Strategy']['Excess CAGR vs SPY'], 1)} to {pct(-hs['Strategy']['Excess CAGR vs SPY'], 1)} a year."),
-        "body": ("SPY itself had an unusually strong run from mid-2023. Every diversified strategy looks better in absolute terms in a bull market "
-                 "and worse in relative terms. Judging a strategy by its own Sharpe ratio would have called this an improvement. "
-                 f"The naive sleeve, which has no signal at all, beat production on Sharpe in both periods ({rs['Naive sleeve']['Sharpe']:.2f} and "
-                 f"{hs['Naive sleeve']['Sharpe']:.2f})."),
-        "period": "Research 2010 to mid-2023 versus holdout from July 2023 (run once)",
-        "source": "reports/research/summary.json; reports/holdout/summary.json",
-        "chart": None,
+        "id": "row-order",
+        "title": "Shuffling the training rows moved the result as much as a real design change",
+        "claim": (f"Same model, same data, same settings: after a fix that only changed the order of ETFs in memory, the production model's "
+                  f"research excess return over SPY moved from {pct(rp['Excess CAGR vs SPY'], 2, True)} to {pct(rc['Excess CAGR vs SPY'], 2, True)} "
+                  f"a year, and its holdout figure by {pct(d_h, 1, True)}."),
+        "body": ("LightGBM trains each tree on a random 80% of rows. The random draw is fixed by a seed, but which rows it picks depends on "
+                 "their order, so reordering the ETFs is equivalent to a different seed. The naive sleeve, which uses no model, matched to every "
+                 "digit, and ridge regression, which has no randomness, matched to twelve decimal places; only the randomized model moved. "
+                 "The practical lesson: a single backtest of a randomized model is one draw from a distribution, and differences of this size "
+                 "between two strategies can be noise. A fair comparison would average several seeds. The original choice of LightGBM over ridge "
+                 f"rested on a research Sharpe of {lg_pub:.2f} against {rd_pub:.2f}; after Correction 1 and the new row order it is {lg_now:.2f} "
+                 f"against {rd_now:.2f}, with ridge slightly ahead on excess return. (The holdout comparison also includes one fewer trading day; "
+                 "the research comparison is on identical data.)"),
+        "period": "Research 2010 to mid-2023 (identical data); holdout from July 2023",
+        "source": "reports/corrections/attribution.json",
+        "chart": {"type": "bars", "unit": "pct", "diverging": True,
+                  "rows": [{"label": "Research, original row order", "v": rp["Excess CAGR vs SPY"]},
+                           {"label": "Research, new row order", "v": rc["Excess CAGR vs SPY"]},
+                           {"label": "Holdout, original row order", "v": hp["Excess CAGR vs SPY"]},
+                           {"label": "Holdout, new row order", "v": hc["Excess CAGR vs SPY"]}]},
     })
 
     # 12. 18 signals, ~7 bets; and the breadth puzzle

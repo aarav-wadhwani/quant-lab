@@ -1,0 +1,74 @@
+{
+  "period": "holdout",
+  "start": "2023-07-03",
+  "end": "2026-12-15",
+  "stats": {
+    "Strategy": {
+      "Total return": 0.5363910628550026,
+      "CAGR": 0.13310648094532418,
+      "Volatility": 0.1509771033884373,
+      "Sharpe": 0.9033137904629359,
+      "Sortino": 1.2929250598494764,
+      "Max drawdown": -0.19240722828470513,
+      "Beta vs SPY": 0.956794995751277,
+      "Alpha vs SPY": -0.014530335989555842,
+      "Tracking error": 0.030086837738099708,
+      "Information ratio": -0.7094406170690728,
+      "Excess CAGR vs SPY": -0.02376988001119762,
+      "Turnover (annual, one-way)": 2.8689885975144764,
+      "Cost drag (annual)": 0.003590258119464615
+    },
+    "Naive sleeve": {
+      "Total return": 0.6005545209351235,
+      "CAGR": 0.1466775034503187,
+      "Volatility": 0.12890851480395676,
+      "Sharpe": 1.126407684087296,
+      "Sortino": 1.6330824276606406,
+      "Max drawdown": -0.1634977830194213,
+      "Beta vs SPY": 0.8262413087444502,
+      "Alpha vs SPY": 0.01488502426923667,
+      "Tracking error": 0.03137604299665674,
+      "Information ratio": -0.3990618781142896,
+      "Excess CAGR vs SPY": -0.010198857506203085,
+      "Turnover (annual, one-way)": 0.2316900404594296,
+      "Cost drag (annual)": 0.00028519785182102106
+    },
+    "SPY": {
+      "Total return": 0.6500081739220556,
+      "CAGR": 0.1568763609565218,
+      "Volatility": 0.15478753494400982,
+      "Sharpe": 1.0189743271158815,
+      "Sortino": 1.4746083870235367,
+      "Max drawdown": -0.19766235889329964,
+      "Beta vs SPY": 1.0000000000000002,
+      "Alpha vs SPY": -2.7321894746634712e-17,
+      "Tracking error": 0.0,
+      "Information ratio": NaN,
+      "Excess CAGR vs SPY": 0.0,
+      "Turnover (annual, one-way)": 0.14549653579676675,
+      "Cost drag (annual)": 0.0001745958429561201
+    },
+    "60/40": {
+      "Total return": 0.41159913123023295,
+      "CAGR": 0.10551585379777961,
+      "Volatility": 0.09828465625579999,
+      "Sharpe": 1.0698895179731647,
+      "Sortino": 1.5733139272616619,
+      "Max drawdown": -0.11145392516364316,
+      "Beta vs SPY": 0.6120613828452942,
+      "Alpha vs SPY": 0.008616633075118904,
+      "Tracking error": 0.06549866984708093,
+      "Information ratio": -0.8026239446168738,
+      "Excess CAGR vs SPY": -0.051360507158742186,
+      "Turnover (annual, one-way)": 0.2169185861729567,
+      "Cost drag (annual)": 0.000260302303407548
+    }
+  },
+  "gates": {
+    "Information ratio vs SPY > 0.3": false,
+    "Sharpe beats naive sleeve": false,
+    "Max drawdown within SPY + 5%": true,
+    "Tracking error < 6%": true
+  },
+  "passed": false
+}

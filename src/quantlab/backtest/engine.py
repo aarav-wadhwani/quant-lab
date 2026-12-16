@@ -28,8 +28,17 @@ def simulate(
     hold_ret: pd.DataFrame,
     cost_per_unit: pd.Series,
     deadband: float = 0.0,
+    core: str | None = "SPY",
 ) -> BacktestResult:
+    """Fills at the next open. Non-core positions follow the dead-band; the core absorbs the rest.
+
+    Positions whose target moved by no more than `deadband` keep their current weight. The core
+    (SPY) is then set so weights sum to the target total, which stops partial trading from leaving
+    the book over- or under-invested (Correction 1). If that would make the core negative, or there
+    is no core, every position trades to target that day.
+    """
     tickers = list(targets.columns)
+    ci = tickers.index(core) if core in tickers else None
     R = hold_ret.reindex(index=targets.index, columns=tickers)
     valid = R.notna().any(axis=1)          # last two sessions have no realized hold return yet
     T, R = targets[valid], R[valid].fillna(0.0)
@@ -46,6 +55,12 @@ def simulate(
         diff = tgt - w
         trade = (np.abs(diff) > deadband) | ((tgt == 0) & (w != 0)) | (k == 0)
         new_w = np.where(trade, tgt, w)
+        gap = tgt.sum() - new_w.sum()
+        if abs(gap) > 1e-12:
+            if ci is not None and new_w[ci] + gap >= 0:
+                new_w[ci] += gap
+            else:
+                new_w = tgt.copy()
         traded = np.abs(new_w - w)
         cost = float(traded @ c)
         gross = float(new_w @ Rv[k])
