@@ -126,7 +126,7 @@ class TEOptimizer:
         self.prob = cp.Problem(cp.Maximize(obj), cons)
         self.max_w = max_w
 
-    def solve(self, alpha, beta, cost, w0, elig, cov) -> np.ndarray:
+    def solve(self, alpha, beta, cost, w0, elig, cov, shortable=None) -> np.ndarray:
         n = len(self.tickers)
         ub = np.where(elig, self.max_w, 0.0)
         ub[self.b == 1] = 1.0
@@ -139,6 +139,8 @@ class TEOptimizer:
         self.w0.value, self.ub.value, self.L.value = w0, ub, L
         su = np.where(elig, self.ls["max_short_name"] if self.ls else 0.0, 0.0)
         su[self.b == 1] = 0.0
+        if shortable is not None:
+            su = np.where(shortable, su, 0.0)
         self.short_ub.value = su
         try:
             self.prob.solve(solver=cp.CLARABEL)
@@ -151,6 +153,25 @@ class TEOptimizer:
         if not self.ls:
             w = np.clip(w, 0, None)
         return w / w.sum()
+
+
+# ---------- one rebalance (shared by the backtest and the live paper track) ----------
+
+def rebalance_target(opt: TEOptimizer, d, score_row: pd.Series, S: dict, rets: pd.DataFrame, pos_i: int,
+                     P: dict, tickers: list[str], cost: np.ndarray, w: np.ndarray, shortable=None) -> np.ndarray:
+    win = rets.iloc[max(0, pos_i - P["cov_window"] + 1): pos_i + 1]
+    elig = (win.notna().sum() >= P["cov_window"] - 5).to_numpy() & score_row.reindex(tickers).notna().to_numpy()
+    elig[tickers.index(BENCH)] = True
+    cov = np.zeros((len(tickers), len(tickers)))
+    sub = win.loc[:, elig].fillna(0.0)
+    cov[np.ix_(elig, elig)] = LedoitWolf().fit(sub.to_numpy()).covariance_
+    sc = score_row.reindex(tickers).fillna(0.0).to_numpy().copy()
+    rvol = S["_resid_vol"].reindex(columns=tickers).loc[d].fillna(0).to_numpy()
+    alpha = P["assumed_ic"] * rvol * np.sqrt(5) * sc
+    alpha[tickers.index(BENCH)] = 0.0
+    b = S["_beta"].reindex(columns=tickers).loc[d].fillna(0).to_numpy().copy()
+    b[tickers.index(BENCH)] = 1.0
+    return opt.solve(alpha, b, cost, w, elig, cov, shortable)
 
 
 # ---------- simulation ----------
@@ -166,8 +187,6 @@ def simulate(scores: pd.DataFrame, S: dict, panel, cfg: dict, tickers: list[str]
     borrow = ls["borrow_bps"] / 1e4 / 252 if ls else 0.0
     idx = hr.loc[start:].dropna(subset=[BENCH]).index
     rets = np.log(panel.close[tickers]).diff()
-    beta = S["_beta"].reindex(columns=tickers)
-    rvol = S["_resid_vol"].reindex(columns=tickers)
     H = hr[tickers].reindex(idx).fillna(0.0).to_numpy()
     w = np.array([1.0 if t == BENCH else 0.0 for t in tickers])
     gross, c_slip, c_half, turn = (np.zeros(len(idx)) for _ in range(4))
@@ -176,19 +195,7 @@ def simulate(scores: pd.DataFrame, S: dict, panel, cfg: dict, tickers: list[str]
     pos = {d: i for i, d in enumerate(panel.index)}
     for k, d in enumerate(idx):
         if d in rebal:
-            i = pos[d]
-            win = rets.iloc[max(0, i - P["cov_window"] + 1): i + 1]
-            elig = (win.notna().sum() >= P["cov_window"] - 5).to_numpy() & scores.loc[d].reindex(tickers).notna().to_numpy()
-            elig[tickers.index(BENCH)] = True
-            cov = np.zeros((len(tickers), len(tickers)))
-            sub = win.loc[:, elig].fillna(0.0)
-            cov[np.ix_(elig, elig)] = LedoitWolf().fit(sub.to_numpy()).covariance_
-            sc = scores.loc[d].reindex(tickers).fillna(0.0).to_numpy().copy()
-            alpha = (P["assumed_ic"] * rvol.loc[d].fillna(0).to_numpy() * np.sqrt(5) * sc).copy()
-            alpha[tickers.index(BENCH)] = 0.0
-            b = beta.loc[d].fillna(0).to_numpy().copy()
-            b[tickers.index(BENCH)] = 1.0
-            new = opt.solve(alpha, b, hs + slip, w, elig, cov)
+            new = rebalance_target(opt, d, scores.loc[d], S, rets, pos[d], P, tickers, hs + slip, w)
             dw = np.abs(new - w)
             c_slip[k], c_half[k], turn[k] = slip * dw.sum(), (hs * dw).sum(), dw.sum()
             w = new
