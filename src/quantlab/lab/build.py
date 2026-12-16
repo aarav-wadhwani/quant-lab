@@ -18,8 +18,9 @@ from scipy.stats import norm
 
 from quantlab.backtest import benchmarks as B
 from quantlab.backtest.engine import simulate
-from quantlab.backtest.metrics import summary
+from quantlab.backtest.metrics import factor_alpha, summary
 from quantlab.config import ROOT, load_config, sleeve_universe
+from quantlab.data.factors import FACTORS, monthly_factors
 from quantlab.features.registry import forward_returns, hold_returns, label_gap
 from quantlab.model.pricing import build_targets
 from quantlab.pipeline import load_inputs
@@ -279,10 +280,32 @@ def build_lab() -> None:
             "gross": _arr(s["gross"], idx), "slip": _arr(s["slip"], idx), "half": _arr(s["half"], idx),
             "static": static.get(key, {}), "calibration": calib.get(key), "ic_by_year": ic_year.get(key),
         }
+    # Monthly factor table and the month in which each day's return is realized (open t+1 -> open t+2)
+    pos = panel.index.get_indexer(idx)
+    realized = panel.index[np.minimum(pos + 2, len(panel.index) - 1)].strftime("%Y-%m")
+    months = sorted(set(realized))
+    fac = monthly_factors(panel.close, cfg["data"]["cache_dir"]).reindex(months)
+    mpos = {m: i for i, m in enumerate(months)}
+    data["factor_months"] = months
+    data["rmonth"] = [mpos[m] for m in realized]
+    data["factors"] = {c: [None if pd.isna(v) else round(float(v), 6) for v in fac[c]] for c in [*FACTORS, "rf"]}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, separators=(",", ":")))
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")
     write_report(data, cfg)
+
+
+def monthly_alpha(daily: pd.Series, data: dict, a, b) -> dict:
+    """Six-factor alpha of a daily series, aggregated to the month its returns were realized."""
+    idx = pd.DatetimeIndex(data["dates"])
+    mask = (idx >= pd.Timestamp(a)) & (idx <= pd.Timestamp(b))
+    rm = pd.Series(data["rmonth"], idx)[mask]
+    r = daily[mask]
+    grp = (1 + r).groupby(rm.to_numpy())
+    monthly = (grp.prod() - 1)[grp.size() >= 15]
+    fac = pd.DataFrame(data["factors"]).astype(float)
+    ex = monthly - fac["rf"].reindex(monthly.index)
+    return factor_alpha(ex, fac[FACTORS].reindex(monthly.index))
 
 
 def write_report(data: dict, cfg: dict) -> None:
@@ -293,7 +316,10 @@ def write_report(data: dict, cfg: dict) -> None:
     lines = ["# Model Lab", "",
              f"Generated {data['generated']}. Total portfolio = {cw:.0%} SPY + {1 - cw:.0%} sleeve, after costs, "
              "fills at the next open. Interactive version: `site/lab.html`.", "",
-             "Model choices are made on the research period. Holdout columns are for information only.", ""]
+             "Model choices are made on the research period. Holdout columns are for information only.", "",
+             "6-factor alpha: annualized intercept from regressing monthly excess returns on market, size, value, "
+             "momentum (Kenneth R. French Data Library), bond term (IEF) and commodity (DBC) factors; Newey-West "
+             "t-stat (3 lags) in parentheses. |t| below 2 means the alpha is not distinguishable from zero.", ""]
     for p, (a, b) in data["periods"].items():
         rows = []
         for s in data["strategies"].values():
@@ -302,17 +328,18 @@ def write_report(data: dict, cfg: dict) -> None:
             r = tot.loc[a:b]
             m = summary(r, spy.loc[a:b])
             st = s["static"].get(p, {}) if s["static"] else {}
-            rows.append((s["label"], m, st))
+            rows.append((s["label"], m, {**st, **{"fa_" + k: v for k, v in monthly_alpha(tot, data, a, b).items()}}))
         rows.sort(key=lambda x: -x[1]["Sharpe"])
         lines += [f"## {p.capitalize()} ({a} to {b})", "",
-                  "| Strategy | CAGR | Excess vs SPY | Sharpe | Max DD | IR | Trade win rate | Rank IC |",
-                  "|---|---:|---:|---:|---:|---:|---:|---:|"]
+                  "| Strategy | CAGR | Excess vs SPY | Sharpe | Max DD | IR | 6-factor alpha (t) | Trade win rate | Rank IC |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
         for label, m, st in rows:
             wr = f"{st['win_rate']:.0%}" if st.get("win_rate") is not None else ""
             ic = f"{st['ic']:.3f}" if st.get("ic") is not None else ""
             ir = "" if pd.isna(m["Information ratio"]) else f"{m['Information ratio']:.2f}"
+            fa = "" if pd.isna(st.get("fa_alpha")) else f"{st['fa_alpha']:+.1%} ({st['fa_t']:.1f})"
             lines.append(f"| {label} | {m['CAGR']:.1%} | {m['Excess CAGR vs SPY']:+.1%} | {m['Sharpe']:.2f} | "
-                         f"{m['Max drawdown']:.1%} | {ir} | {wr} | {ic} |")
+                         f"{m['Max drawdown']:.1%} | {ir} | {fa} | {wr} | {ic} |")
         lines.append("")
     REPORT.mkdir(parents=True, exist_ok=True)
     (REPORT / "README.md").write_text("\n".join(lines))

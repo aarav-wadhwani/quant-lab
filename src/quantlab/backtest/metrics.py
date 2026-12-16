@@ -71,3 +71,29 @@ def summary(r: pd.Series, bench: pd.Series, turnover: pd.Series | None = None,
     if costs is not None:
         out["Cost drag (annual)"] = float(costs.reindex(r.index).sum() / (len(r) / A))
     return out
+
+
+def factor_alpha(excess: pd.Series, factors: pd.DataFrame, lags: int = 3) -> dict[str, float]:
+    """OLS of monthly excess returns on factors with Newey-West standard errors.
+
+    Returns annualized alpha (12 x monthly intercept), its HAC t-stat, R-squared and month count.
+    """
+    df = pd.concat([excess.rename("y"), factors], axis=1).dropna()
+    n = len(df)
+    if n < factors.shape[1] + 6:
+        return {"alpha": np.nan, "t": np.nan, "r2": np.nan, "months": n}
+    y = df["y"].to_numpy()
+    X = np.column_stack([np.ones(n), df.drop(columns="y").to_numpy()])
+    xtx_inv = np.linalg.inv(X.T @ X)
+    b = xtx_inv @ X.T @ y
+    e = y - X @ b
+    xe = X * e[:, None]
+    S = xe.T @ xe
+    for lag in range(1, lags + 1):
+        w = 1 - lag / (lags + 1)
+        G = xe[lag:].T @ xe[:-lag]
+        S += w * (G + G.T)
+    cov = xtx_inv @ S @ xtx_inv
+    se = float(np.sqrt(cov[0, 0]))
+    r2 = 1 - (e @ e) / ((y - y.mean()) @ (y - y.mean()))
+    return {"alpha": float(b[0] * 12), "t": float(b[0] / se) if se > 0 else np.nan, "r2": float(r2), "months": n}

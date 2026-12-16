@@ -46,10 +46,11 @@ input[type=range] { accent-color: var(--s1); width: 150px; }
 .presets button { border:1px solid var(--rule); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
 .presets button:hover { border-color: var(--ink3); }
 .presets button.primary { background: var(--s1); color: #fff; border-color: var(--s1); }
-.tiles { display:grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tiles { display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 560px) { .tiles { grid-template-columns: repeat(2, 1fr); } }
 .tile { background: var(--panel); border-radius: 8px; padding: 10px 12px; }
 .tile .k { font-size: 12px; color: var(--ink2); }
-.tile .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.tile .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 .tile .d { font-size: 12px; color: var(--ink2); font-variant-numeric: tabular-nums; }
 .meter { margin-top: 14px; }
 .meter table td, .meter table th { padding: 4px 8px; }
@@ -185,6 +186,7 @@ tbody tr.blend td { font-weight: 650; }
 <dl class="defs">
   <dt>Sharpe, Sortino</dt><dd>Annualized mean daily return over its volatility (Sortino: downside deviation). Zero risk-free rate.</dd>
   <dt>Excess vs SPY, IR, tracking error</dt><dd>CAGR minus SPY's CAGR; information ratio = annualized mean of daily return minus SPY over its volatility (tracking error).</dd>
+  <dt>6-factor alpha</dt><dd>The return left over after accounting for exposure to six known return sources: the stock market, small caps (SMB), value (HML), momentum (MOM), bonds (IEF minus T-bills) and commodities (DBC minus T-bills). Monthly regression, annualized intercept, with a Newey-West t-stat (3 lags). Excess return over SPY can come from simply holding more momentum or more bonds; this alpha cannot. A |t| under 2 means it is not distinguishable from zero. Equity factor data: Kenneth R. French Data Library (updated with a lag, so the latest months are excluded).</dd>
   <dt>Calmar</dt><dd>CAGR divided by the absolute maximum drawdown.</dd>
   <dt>Day win rate, months above SPY</dt><dd>Share of days with a positive return; share of calendar months the portfolio beat SPY, counting only months where it differed from SPY by more than 0.01%.</dd>
   <dt>Sleeve used</dt><dd>Average share of the sleeve actually invested in non-SPY ETFs. When nothing clears the hurdle, the sleeve sits in SPY, so a low number means the strategy mostly is SPY.</dd>

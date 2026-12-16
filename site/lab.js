@@ -108,9 +108,48 @@
       alpha: (mx.m - beta * my.m) * A, te: me.sd * Math.sqrt(A),
       ir: me.sd > 1e-12 ? me.m / me.sd * Math.sqrt(A) : NaN,
       dayWin: up / n, monthBeat: mTot ? mWin / mTot : NaN,
-      exMoments: me, n,
+      exMoments: me, n, ...(() => { const fa = factorAlpha(r, i0, i1); return { fAlpha: fa.alpha, fT: fa.t, fR2: fa.r2, fMonths: fa.months }; })(),
     };
   }
+  // Six-factor alpha: monthly excess returns on Mkt-RF, SMB, HML, MOM, TERM, CMDTY; Newey-West (3 lags) t-stat
+  const FAC = ["mkt", "smb", "hml", "mom", "term", "cmdty"];
+  function invert(A) {
+    const n = A.length, M = A.map((row, i) => [...row, ...row.map((_, j) => (i === j ? 1 : 0))]);
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]]; const d = M[c][c]; if (Math.abs(d) < 1e-14) return null;
+      for (let j = 0; j < 2 * n; j++) M[c][j] /= d;
+      for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c]; if (f) for (let j = 0; j < 2 * n; j++) M[r][j] -= f * M[c][j]; }
+    }
+    return M.map(row => row.slice(n));
+  }
+  function factorAlpha(r, i0, i1, lags = 3) {
+    if (!D.factors) return { alpha: NaN, t: NaN, r2: NaN, months: 0 };
+    const nm = D.factor_months.length, prod = new Float64Array(nm).fill(1), cnt = new Int32Array(nm);
+    for (let i = i0; i < i1; i++) { const m = D.rmonth[i]; prod[m] *= 1 + r[i]; cnt[m]++; }
+    const ys = [], X = [];
+    for (let m = 0; m < nm; m++) {
+      if (cnt[m] < 15) continue;
+      const f = FAC.map(k => D.factors[k][m]), rf = D.factors.rf[m];
+      if (rf == null || f.some(v => v == null)) continue;
+      ys.push(prod[m] - 1 - rf); X.push([1, ...f]);
+    }
+    const n = ys.length, k = FAC.length + 1;
+    if (n < k + 6) return { alpha: NaN, t: NaN, r2: NaN, months: n };
+    const xtx = Array.from({ length: k }, (_, a) => Array.from({ length: k }, (_, b) => X.reduce((s, x) => s + x[a] * x[b], 0)));
+    const inv = invert(xtx); if (!inv) return { alpha: NaN, t: NaN, r2: NaN, months: n };
+    const xty = Array.from({ length: k }, (_, a) => X.reduce((s, x, i) => s + x[a] * ys[i], 0));
+    const b = inv.map(row => row.reduce((s, v, j) => s + v * xty[j], 0));
+    const e = ys.map((y, i) => y - X[i].reduce((s, v, j) => s + v * b[j], 0));
+    const xe = X.map((x, i) => x.map(v => v * e[i]));
+    const S = Array.from({ length: k }, (_, a) => Array.from({ length: k }, (_, c) => xe.reduce((s, z) => s + z[a] * z[c], 0)));
+    for (let l = 1; l <= lags; l++) { const w = 1 - l / (lags + 1);
+      for (let t = l; t < n; t++) for (let a = 0; a < k; a++) for (let c = 0; c < k; c++) S[a][c] += w * (xe[t][a] * xe[t - l][c] + xe[t - l][a] * xe[t][c]); }
+    let v00 = 0; for (let a = 0; a < k; a++) for (let c = 0; c < k; c++) v00 += inv[0][a] * S[a][c] * inv[c][0];
+    const ym = ys.reduce((s, v) => s + v, 0) / n, sst = ys.reduce((s, v) => s + (v - ym) ** 2, 0), sse = e.reduce((s, v) => s + v * v, 0);
+    return { alpha: b[0] * 12, t: v00 > 0 ? b[0] / Math.sqrt(v00) : NaN, r2: 1 - sse / sst, months: n };
+  }
+
   // Deflated Sharpe ratio (Bailey and Lopez de Prado), on daily excess returns, per-period units
   function erfinv(x) { const a = 0.147, ln = Math.log(1 - x * x), t = 2 / (Math.PI * a) + ln / 2;
     return Math.sign(x) * Math.sqrt(Math.sqrt(t * t - ln / a) - t); }
@@ -297,9 +336,11 @@
       ["Sharpe", num(m.sharpe), `SPY ${num(mS.sharpe)}`],
       ["CAGR", pct(m.cagr), `SPY ${pct(mS.cagr)}`],
       ["Excess vs SPY", pp(m.excess), `IR ${num(m.ir)}`],
+      ["6-factor alpha", pp(m.fAlpha), `t = ${num(m.fT, 1)}${Math.abs(m.fT) < 2 ? " (n.s.)" : ""} · R² ${num(m.fR2)}`],
       ["Max drawdown", pct(m.mdd), `SPY ${pct(mS.mdd)}`],
       ["Months beating SPY", pct(m.monthBeat, 0), `day win rate ${pct(m.dayWin, 0)}`],
       ["Cost drag / yr", pct(c / yrs, 2), `turnover ${pct(t / 2 / yrs, 0)} / yr`],
+      ["Beta to SPY", num(m.beta), `tracking error ${pct(m.te)}`],
     ];
     $("tiles").innerHTML = tiles.map(([k, v, d]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("");
   }
@@ -315,6 +356,7 @@
       ["Sharpe minus SPY", sgn(r.sharpe - rs.sharpe, sn), sgn(h.sharpe - hs.sharpe, sn), sgn((h.sharpe - hs.sharpe) - (r.sharpe - rs.sharpe), sn)],
       ["Excess CAGR vs SPY", sgn(r.excess, pp), sgn(h.excess, pp), sgn(h.excess - r.excess, pp)],
       ["Information ratio", sgn(r.ir, sn), sgn(h.ir, sn), sgn(h.ir - r.ir, sn)],
+      ["6-factor alpha (t)", `${sgn(r.fAlpha, pp)} (${num(r.fT, 1)})`, `${sgn(h.fAlpha, pp)} (${num(h.fT, 1)})`, sgn(h.fAlpha - r.fAlpha, pp)],
       ["Max DD minus SPY's", sgn(r.mdd - rs.mdd, pp), sgn(h.mdd - hs.mdd, pp), ""],
     ];
     $("meter").innerHTML = `<thead><tr><th></th><th>Research</th><th>Holdout</th><th>Change</th></tr></thead><tbody>` +
@@ -322,7 +364,7 @@
   }
   const COLS = [
     ["label", "Strategy", null], ["cagr", "CAGR", pct], ["excess", "vs SPY", pp], ["vol", "Vol", pct], ["sharpe", "Sharpe", num],
-    ["sortino", "Sortino", num], ["mdd", "Max DD", pct], ["calmar", "Calmar", num], ["beta", "Beta", num], ["ir", "IR", num],
+    ["sortino", "Sortino", num], ["mdd", "Max DD", pct], ["calmar", "Calmar", num], ["beta", "Beta", num], ["ir", "IR", num], ["fAlpha", "6F alpha", pp], ["fT", "α t-stat", v => num(v, 1)],
     ["te", "TE", pct], ["dayWin", "Day win", v => pct(v, 0)], ["monthBeat", "Months > SPY", v => pct(v, 0)], ["sleeve_used", "Sleeve used", v => pct(v, 0)],
     ["win_rate", "Trade win", v => pct(v, 0)], ["beat_spy_rate", "Trade > SPY", v => pct(v, 0)], ["avg_hold_days", "Hold days", v => num(v, 1)],
     ["trades_per_year", "Trades / yr", v => num(v, 0)], ["profit_factor", "Profit factor", num], ["ic", "Rank IC", v => num(v, 3)],
