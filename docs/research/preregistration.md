@@ -90,3 +90,16 @@ Each signal is winsorized and z-scored across the eligible universe every day.
   only implies t ≈ 1.2, so t > 2 is not a realistic gate).
 - Passing makes the configuration a **candidate** for production. Switching production needs the
   owner's approval and stays paper-only.
+
+## Amendment 1 (committed before any v2 signal or portfolio was computed)
+
+The objective as first written subtracts the full one-way trading cost at every 5-session rebalance.
+With IC ≈ 0.02 the 5-session alpha of a one-sigma score is about 4 to 5 bps, smaller than one-way
+cost (5 bps slippage plus half-spread), so the optimizer would never leave SPY. Most of the signals
+(momentum, trend, carry, low risk) persist for months, so the standard practice (Grinold and Kahn,
+ch. 16) is to amortize the cost over the expected holding period. The objective becomes
+
+    maximize  alpha·w  −  (cost / 4) · |Δw|
+
+i.e. cost spread over an assumed 20-session (4-rebalance) hold. Simulated returns still pay the
+full cost on every traded dollar; only the optimizer's penalty changes. Nothing else is altered.
