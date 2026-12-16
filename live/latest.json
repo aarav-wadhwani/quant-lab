@@ -5,187 +5,187 @@
   "targets": {
     "SPY": 0.65,
     "XLP": 0.1,
-    "DBC": 0.0922,
-    "XLE": 0.0638,
-    "QQQ": 0.0384,
-    "XLK": 0.0301,
-    "SLV": 0.0255
+    "XLF": 0.0818,
+    "XLE": 0.0595,
+    "CPER": 0.0448,
+    "QQQ": 0.0359,
+    "XLK": 0.0281
   },
   "scorecard": [
     {
-      "ticker": "XLK",
-      "conviction": 48.9,
-      "mu_bps": 31.23,
-      "hurdle_bps": 11.79,
-      "score": 0.0577,
-      "weight": 0.0301
-    },
-    {
-      "ticker": "XLP",
-      "conviction": 95.0,
-      "mu_bps": 6.59,
-      "hurdle_bps": 2.48,
-      "score": 0.0443,
-      "weight": 0.1
-    },
-    {
-      "ticker": "SLV",
-      "conviction": 43.3,
-      "mu_bps": 27.66,
-      "hurdle_bps": 10.22,
-      "score": 0.044,
-      "weight": 0.0255
+      "ticker": "XLE",
+      "conviction": 88.8,
+      "mu_bps": 8.97,
+      "hurdle_bps": 2.68,
+      "score": 0.0396,
+      "weight": 0.0595
     },
     {
       "ticker": "QQQ",
-      "conviction": 43.3,
-      "mu_bps": 19.23,
+      "conviction": 71.5,
+      "mu_bps": 16.47,
       "hurdle_bps": 9.99,
-      "score": 0.0351,
-      "weight": 0.0384
+      "score": 0.0246,
+      "weight": 0.0359
     },
     {
-      "ticker": "XLE",
-      "conviction": 65.0,
-      "mu_bps": 7.37,
-      "hurdle_bps": 2.68,
-      "score": 0.0295,
-      "weight": 0.0638
-    },
-    {
-      "ticker": "DBC",
-      "conviction": 82.8,
-      "mu_bps": 5.12,
-      "hurdle_bps": 2.8,
-      "score": 0.0211,
-      "weight": 0.0922
-    },
-    {
-      "ticker": "USO",
-      "conviction": 54.9,
-      "mu_bps": 5.76,
-      "hurdle_bps": 2.4,
-      "score": 0.0128,
-      "weight": 0.0
-    },
-    {
-      "ticker": "GLD",
-      "conviction": 72.0,
-      "mu_bps": 5.44,
-      "hurdle_bps": 5.67,
-      "score": -0.0011,
-      "weight": 0.0
-    },
-    {
-      "ticker": "XLI",
-      "conviction": 35.6,
-      "mu_bps": 6.59,
-      "hurdle_bps": 6.97,
-      "score": -0.0021,
-      "weight": 0.0
-    },
-    {
-      "ticker": "IWM",
-      "conviction": 35.6,
-      "mu_bps": 5.69,
-      "hurdle_bps": 6.57,
-      "score": -0.0056,
-      "weight": 0.0
-    },
-    {
-      "ticker": "XLY",
-      "conviction": 35.6,
-      "mu_bps": 5.33,
-      "hurdle_bps": 6.57,
-      "score": -0.0073,
-      "weight": 0.0
+      "ticker": "XLP",
+      "conviction": 62.5,
+      "mu_bps": 4.49,
+      "hurdle_bps": 2.48,
+      "score": 0.0217,
+      "weight": 0.1
     },
     {
       "ticker": "CPER",
-      "conviction": 43.3,
-      "mu_bps": 5.02,
+      "conviction": 88.8,
+      "mu_bps": 11.73,
       "hurdle_bps": 7.99,
-      "score": -0.0141,
-      "weight": 0.0
+      "score": 0.0177,
+      "weight": 0.0448
+    },
+    {
+      "ticker": "XLK",
+      "conviction": 64.5,
+      "mu_bps": 12.48,
+      "hurdle_bps": 11.79,
+      "score": 0.0021,
+      "weight": 0.0281
+    },
+    {
+      "ticker": "XLF",
+      "conviction": 94.4,
+      "mu_bps": 4.77,
+      "hurdle_bps": 4.65,
+      "score": 0.001,
+      "weight": 0.0818
     },
     {
       "ticker": "XLB",
-      "conviction": 75.7,
-      "mu_bps": 3.37,
+      "conviction": 72.7,
+      "mu_bps": 5.63,
       "hurdle_bps": 5.8,
-      "score": -0.0141,
-      "weight": 0.0
-    },
-    {
-      "ticker": "XLV",
-      "conviction": 50.1,
-      "mu_bps": 1.76,
-      "hurdle_bps": 3.88,
-      "score": -0.0158,
-      "weight": 0.0
-    },
-    {
-      "ticker": "XLC",
-      "conviction": 68.3,
-      "mu_bps": 3.11,
-      "hurdle_bps": 6.09,
-      "score": -0.0168,
-      "weight": 0.0
-    },
-    {
-      "ticker": "TLT",
-      "conviction": 10.2,
-      "mu_bps": 1.17,
-      "hurdle_bps": 2.4,
-      "score": -0.0175,
+      "score": -0.001,
       "weight": 0.0
     },
     {
       "ticker": "XLU",
-      "conviction": 59.8,
-      "mu_bps": 1.46,
+      "conviction": 83.4,
+      "mu_bps": 3.3,
       "hurdle_bps": 3.42,
-      "score": -0.0184,
+      "score": -0.0012,
+      "weight": 0.0
+    },
+    {
+      "ticker": "XLC",
+      "conviction": 26.0,
+      "mu_bps": 4.77,
+      "hurdle_bps": 6.09,
+      "score": -0.0074,
+      "weight": 0.0
+    },
+    {
+      "ticker": "XLV",
+      "conviction": 70.0,
+      "mu_bps": 2.55,
+      "hurdle_bps": 3.88,
+      "score": -0.0099,
+      "weight": 0.0
+    },
+    {
+      "ticker": "USO",
+      "conviction": 81.2,
+      "mu_bps": -0.32,
+      "hurdle_bps": 2.4,
+      "score": -0.0104,
+      "weight": 0.0
+    },
+    {
+      "ticker": "SLV",
+      "conviction": 44.3,
+      "mu_bps": 5.3,
+      "hurdle_bps": 10.22,
+      "score": -0.0124,
+      "weight": 0.0
+    },
+    {
+      "ticker": "IWM",
+      "conviction": 66.5,
+      "mu_bps": 4.55,
+      "hurdle_bps": 6.57,
+      "score": -0.0128,
+      "weight": 0.0
+    },
+    {
+      "ticker": "DBC",
+      "conviction": 85.2,
+      "mu_bps": 0.64,
+      "hurdle_bps": 2.8,
+      "score": -0.0197,
+      "weight": 0.0
+    },
+    {
+      "ticker": "GLD",
+      "conviction": 56.2,
+      "mu_bps": 0.45,
+      "hurdle_bps": 5.67,
+      "score": -0.0251,
+      "weight": 0.0
+    },
+    {
+      "ticker": "XLI",
+      "conviction": 27.5,
+      "mu_bps": 2.43,
+      "hurdle_bps": 6.97,
+      "score": -0.0252,
       "weight": 0.0
     },
     {
       "ticker": "DBA",
-      "conviction": 66.4,
-      "mu_bps": 2.27,
+      "conviction": 45.3,
+      "mu_bps": 1.73,
       "hurdle_bps": 3.83,
-      "score": -0.0236,
+      "score": -0.0318,
       "weight": 0.0
     },
     {
       "ticker": "XLRE",
-      "conviction": 50.1,
-      "mu_bps": 1.09,
+      "conviction": 32.4,
+      "mu_bps": 0.77,
       "hurdle_bps": 3.87,
-      "score": -0.0297,
+      "score": -0.033,
       "weight": 0.0
     },
     {
-      "ticker": "XLF",
-      "conviction": 43.9,
-      "mu_bps": 0.79,
-      "hurdle_bps": 4.65,
-      "score": -0.0335,
+      "ticker": "XLY",
+      "conviction": 26.1,
+      "mu_bps": -0.0,
+      "hurdle_bps": 6.57,
+      "score": -0.039,
+      "weight": 0.0
+    },
+    {
+      "ticker": "TLT",
+      "conviction": 29.1,
+      "mu_bps": -1.1,
+      "hurdle_bps": 2.4,
+      "score": -0.05,
       "weight": 0.0
     },
     {
       "ticker": "IEF",
-      "conviction": 11.2,
-      "mu_bps": 0.49,
+      "conviction": 11.5,
+      "mu_bps": -0.71,
       "hurdle_bps": 2.4,
-      "score": -0.0512,
+      "score": -0.0835,
       "weight": 0.0
     },
     {
       "ticker": "HYG",
-      "conviction": 7.9,
-      "mu_bps": 0.12,
+      "conviction": 16.3,
+      "mu_bps": -0.18,
       "hurdle_bps": 2.75,
-      "score": -0.1372,
+      "score": -0.1529,
       "weight": 0.0
     }
   ],
@@ -193,8 +193,8 @@
     "momentum": 0.0,
     "volatility": 0.0,
     "volume": 0.0,
-    "cross_asset": 0.0,
-    "macro": 1.0,
+    "cross_asset": 0.857,
+    "macro": 0.143,
     "curve": 0.0
   },
   "equity": null,
