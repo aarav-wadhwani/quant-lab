@@ -273,6 +273,13 @@ def build_lab() -> None:
         "strategies": {},
         "model_ic_corr": None,
     }
+    # frozen research v2 portfolios (full portfolios, committed in reports/v2), if present
+    v2 = ROOT / "reports" / "v2"
+    if (v2 / "lab_series.parquet").exists():
+        ser = pd.read_parquet(v2 / "lab_series.parquet")
+        for key, m in json.loads((v2 / "lab_meta.json").read_text()).items():
+            META[key] = (m["label"], "firm", m["desc"])
+            series[key] = {f: ser[f"{key}:{f}"].reindex(idx).fillna(0.0) for f in ("gross", "slip", "half")}
     for key, s in {**series, **standalone}.items():
         label, group, desc = META[key]
         data["strategies"][key] = {
