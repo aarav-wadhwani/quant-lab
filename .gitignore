@@ -7,3 +7,6 @@ data/raw/
 *.egg-info/
 .DS_Store
 .env
+data/raw_v2/
+data/raw_v2paper/
+data/lab/

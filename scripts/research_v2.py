@@ -34,26 +34,31 @@ ARMS = {
 }
 
 
-def _cfg(arm):
+def _cfg(arm, h: int = 5):
     cfg = load_v2_config()
     if arm:
         cfg["protocol"].update(ARMS[arm])
+    cfg["protocol"]["label_horizon"] = h
     return cfg
 
 
+def _sig_file(uni: str, h: int):
+    return CACHE / (f"signals_{uni}.pkl" if h == 5 else f"signals_{uni}_h{h}.pkl")
+
+
 def _scores(args):
-    uni, method = args
-    S, lab = pickle.load(open(CACHE / f"signals_{uni}.pkl", "rb"))
+    uni, method, h = args
+    S, lab = pickle.load(open(_sig_file(uni, h), "rb"))
     idx = S["_beta"].index
-    dates = idx[idx >= "2010-01-01"][::5]
-    return (uni, method), combine(S, lab, method, dates)
+    dates = idx[idx >= "2010-01-01"][::h]
+    return (uni, method), combine(S, lab, method, dates, h)
 
 
 def _sim(args):
-    uni, method, te, scores, arm = args
-    cfg = _cfg(arm)
+    uni, method, te, scores, arm, h = args
+    cfg = _cfg(arm, h)
     U = universes(cfg)
-    S, _ = pickle.load(open(CACHE / f"signals_{uni}.pkl", "rb"))
+    S, _ = pickle.load(open(_sig_file(uni, h), "rb"))
     panel = pickle.load(open(CACHE / "panel_broad.pkl", "rb")).select(U[uni])
     hr = hold_returns(panel)
     res = simulate(scores, S, panel, cfg, U[uni], te, "2010-01-01", hr)
@@ -66,9 +71,9 @@ def monthly_alpha(r: pd.Series, fac: pd.DataFrame) -> dict:
     return factor_alpha(ex, fac[FACTORS].reindex(m.index))
 
 
-def run(refresh: bool = False, arm: str | None = None):
-    cfg = _cfg(arm)
-    tag = f"_{arm}" if arm else ""
+def run(refresh: bool = False, arm: str | None = None, h: int = 5):
+    cfg = _cfg(arm, h)
+    tag = (f"_{arm}" if arm else "") + ("" if h == 5 else f"_h{h}")
     P = cfg["protocol"]
     U = universes(cfg)
     cls = asset_classes(cfg)
@@ -77,11 +82,11 @@ def run(refresh: bool = False, arm: str | None = None):
     for uni in P["universe_grid"]:
         sub = type(inp)(inp.panel.select(U[uni]), inp.curve, inp.baa_spread, inp.fx_rates, inp.div_yield)
         S = build_signals(sub, U[uni], cls)
-        pickle.dump((S, residual_label(sub, S["_beta"])), open(CACHE / f"signals_{uni}.pkl", "wb"))
-    grid = list(itertools.product(P["universe_grid"], P["combiners"]))
+        pickle.dump((S, residual_label(sub, S["_beta"], h)), open(_sig_file(uni, h), "wb"))
+    grid = [(u, m, h) for u, m in itertools.product(P["universe_grid"], P["combiners"])]
     with ProcessPoolExecutor(5) as ex:
         scores = dict(ex.map(_scores, grid))
-    jobs = [(u, m, te, scores[(u, m)], arm) for (u, m) in grid for te in P["te_grid"]]
+    jobs = [(u, m, te, scores[(u, m)], arm, h) for (u, m, _) in grid for te in P["te_grid"]]
     with ProcessPoolExecutor(6) as ex:
         results = dict(ex.map(_sim, jobs))
     hr = hold_returns(inp.panel)
@@ -90,9 +95,9 @@ def run(refresh: bool = False, arm: str | None = None):
     periods = {"dev": P["dev"], "validation": P["validation"], "holdout_seen": [P["holdout_seen"][0], None]}
     rows, nets = [], {}
     for (u, m, te), res in results.items():
-        name = (f"{arm}|" if arm else "") + f"{u}|{m}|te{int(te * 100)}"
+        name = ("" if h == 5 else f"h{h}|") + (f"{arm}|" if arm else "") + f"{u}|{m}|te{int(te * 100)}"
         nets[name] = res["net"]
-        row = {"trial": name, "universe": u, "combiner": m, "te_budget": te}
+        row = {"trial": name, "horizon": h, "universe": u, "combiner": m, "te_budget": te}
         for p, (a, b) in periods.items():
             r = res["net"].loc[a:b]
             s = summary(r, spy.reindex(r.index))
@@ -168,6 +173,54 @@ def freeze():
     print("froze", list(FROZEN))
 
 
+def freeze_horizon(h: int):
+    """Frozen-config (base|equal|te6) portfolios of arms A and B at horizon h, for that horizon's Lab page."""
+    cols, meta = {}, {}
+    for key, arm, label in [("v2_longonly", "A", "long-only, beta 1"), ("v2_13030", "B", "130/30, beta 1")]:
+        res = pickle.load(open(CACHE / f"trial_results_{arm}_h{h}.pkl", "rb"))
+        r = res[("base", "equal", 0.06)]
+        for f in ("gross", "slip", "half"):
+            cols[f"{key}:{f}"] = r[f]
+        meta[key] = {"label": f"v2 {label} ({h}-day)", "trial": f"h{h}|{arm}|base|equal|te6",
+                     "desc": f"Research v2 arm {arm} frozen configuration rebuilt at a {h}-session horizon "
+                             "(Amendment 3, informational). Full portfolio: set the SPY core to 0% to see it alone."}
+    pd.DataFrame(cols).to_parquet(OUT / f"lab_series_h{h}.parquet")
+    (OUT / f"lab_meta_h{h}.json").write_text(json.dumps(meta, indent=2))
+    print("froze horizon", h)
+
+
+def amend3():
+    """Horizon comparison (Amendment 3): like-for-like frozen config, best per horizon, PBO over all trials."""
+    cfg = load_v2_config()
+    P = cfg["protocol"]
+    panel = pickle.load(open(CACHE / "panel_broad.pkl", "rb"))
+    spy = hold_returns(panel)["SPY"]
+    frames = []
+    for f, h in [("trials.csv", 5), ("trials_A.csv", 5), ("trials_B.csv", 5), ("trials_A_h1.csv", 1),
+                 ("trials_B_h1.csv", 1), ("trials_A_h21.csv", 21), ("trials_B_h21.csv", 21)]:
+        d = pd.read_csv(OUT / f)
+        d["horizon"] = h
+        d["arm"] = "pre" if f == "trials.csv" else f.split("_")[1].split(".")[0]
+        frames.append(d)
+    allt = pd.concat(frames, ignore_index=True)
+    rets = pd.concat([pd.read_parquet(OUT / f) for f in sorted(p.name for p in OUT.glob("trial_returns*.parquet"))], axis=1)
+    act = rets.sub(spy, axis=0)
+    pbo = pbo_cscv(act.loc[P["dev"][0]:P["validation"][1]].dropna().to_numpy(), 16)
+    cols = ["horizon", "arm", "dev_ir", "dev_excess", "validation_ir", "validation_excess", "validation_sharpe",
+            "holdout_seen_ir", "holdout_seen_excess", "dev_turnover", "dev_cost"]
+    like = allt[(allt.universe == "base") & (allt.combiner == "equal") & (allt.te_budget == 0.06) & allt.arm.isin(["A", "B"])]
+    like = like[cols].sort_values(["arm", "horizon"])
+    like.to_csv(OUT / "horizons_like_for_like.csv", index=False)
+    best = (allt[allt.arm.isin(["A", "B"])].sort_values("dev_ir", ascending=False).groupby("horizon").head(1)
+            [["horizon", "trial", "dev_ir", "validation_ir", "holdout_seen_ir"]].sort_values("horizon"))
+    out = {"n_trials_total": int(rets.shape[1]), "pbo_all": pbo,
+           "like_for_like_base_equal_te6": like.round(4).to_dict(orient="records"),
+           "best_dev_trial_per_horizon": best.round(4).to_dict(orient="records"),
+           "note": "Validation and holdout were seen before this amendment: all numbers are informational."}
+    (OUT / "verdict_amend3.json").write_text(json.dumps(out, indent=2, default=float))
+    print(json.dumps(out, indent=2, default=float))
+
+
 def amend2():
     """Selection among Amendment 2 trials on development; PBO and DSR over all 60 trials."""
     cfg = load_v2_config()
@@ -198,4 +251,5 @@ def amend2():
 
 if __name__ == "__main__":
     arm = next((a.split("=")[1] for a in sys.argv if a.startswith("--arm=")), None)
-    {"run": lambda: run(refresh="--refresh" in sys.argv, arm=arm), "amend2": lambda: amend2(), "freeze": lambda: freeze()}[sys.argv[1]]()
+    hz = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--horizon=")), 5))
+    {"run": lambda: run(refresh="--refresh" in sys.argv, arm=arm, h=hz), "amend3": lambda: amend3(), "freeze_h": lambda: freeze_horizon(hz), "amend2": lambda: amend2(), "freeze": lambda: freeze()}[sys.argv[1]]()

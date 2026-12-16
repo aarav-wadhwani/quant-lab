@@ -10,7 +10,12 @@ from sklearn.covariance import LedoitWolf
 from quantlab.v2.diagnostics import rank_ic
 from quantlab.v2.signals import BENCH, CATEGORIES, SIGNALS, zscore_xs
 
-GAP = 6  # a 5-session label is known 6 sessions after its decision date
+GAP = 6  # a 5-session label is known 6 sessions after its decision date (h + 1 in general)
+
+
+def _refit_every(h: int) -> int:
+    """Rebalances between refits: about every 20 sessions (Amendment 3); 4 at h = 5."""
+    return max(1, -(-20 // h))
 
 
 # ---------- combiners: each returns z-scored combined scores on the rebalance dates ----------
@@ -19,7 +24,7 @@ def _stack(S: dict, d) -> pd.DataFrame:
     return pd.DataFrame({k: S[k].loc[d] for k in SIGNALS})
 
 
-def combine(S: dict, label: pd.DataFrame, method: str, dates: pd.DatetimeIndex) -> pd.DataFrame:
+def combine(S: dict, label: pd.DataFrame, method: str, dates: pd.DatetimeIndex, h: int = 5) -> pd.DataFrame:
     idx = S[SIGNALS[0]].index
     cols = S[SIGNALS[0]].columns
     if method == "equal":
@@ -36,12 +41,12 @@ def combine(S: dict, label: pd.DataFrame, method: str, dates: pd.DatetimeIndex) 
         cnt = sum(c.notna().astype(float) for c in cats)
         return zscore_xs((tot / cnt.replace(0, np.nan)).loc[dates])
     if method == "ic_weighted":
-        ics = pd.DataFrame({k: rank_ic(S[k], label) for k in SIGNALS}).shift(GAP)
+        ics = pd.DataFrame({k: rank_ic(S[k], label) for k in SIGNALS}).shift(h + 1)
         trail = ics.rolling(504, min_periods=252).mean()
         out = pd.DataFrame(index=dates, columns=cols, dtype=float)
         w = pd.Series(1 / len(SIGNALS), index=SIGNALS)
         for i, d in enumerate(dates):
-            if i % 4 == 0:  # refresh every ~21 sessions (4 rebalances of 5)
+            if i % _refit_every(h) == 0:  # refresh about every 20 sessions
                 m = trail.loc[d].clip(lower=0).fillna(0)
                 eq = pd.Series(1 / len(SIGNALS), index=SIGNALS)
                 w = 0.5 * eq + 0.5 * (m / m.sum() if m.sum() > 0 else eq)
@@ -49,15 +54,16 @@ def combine(S: dict, label: pd.DataFrame, method: str, dates: pd.DatetimeIndex) 
             out.loc[d] = (x.fillna(0) @ w) / (x.notna() @ w).replace(0, np.nan)
         return zscore_xs(out)
     if method in ("ridge", "lgbm"):
-        return _ml_combine(S, label, method, dates, idx)
+        return _ml_combine(S, label, method, dates, idx, h)
     raise ValueError(method)
 
 
-def _ml_combine(S, label, method, dates, idx) -> pd.DataFrame:
+def _ml_combine(S, label, method, dates, idx, h: int = 5) -> pd.DataFrame:
     from lightgbm import LGBMRegressor
     from sklearn.linear_model import Ridge
 
-    vol = S["_resid_vol"] * np.sqrt(5)
+    vol = S["_resid_vol"] * np.sqrt(h)
+    gap = h + 1
     y_all = (label / vol).clip(-5, 5)
     X_all = pd.concat({k: S[k] for k in SIGNALS}, axis=1)  # columns (signal, ticker)
     cols = S[SIGNALS[0]].columns
@@ -65,9 +71,9 @@ def _ml_combine(S, label, method, dates, idx) -> pd.DataFrame:
     out = pd.DataFrame(index=dates, columns=cols, dtype=float)
     model = None
     for j, d in enumerate(dates):
-        if j % 4 == 0:
+        if j % _refit_every(h) == 0:
             i = pos[d]
-            lo, hi = max(0, i - GAP - 756), i - GAP
+            lo, hi = max(0, i - gap - 756), i - gap
             if hi - lo < 252:
                 continue
             sl = idx[lo:hi]
@@ -167,7 +173,7 @@ def rebalance_target(opt: TEOptimizer, d, score_row: pd.Series, S: dict, rets: p
     cov[np.ix_(elig, elig)] = LedoitWolf().fit(sub.to_numpy()).covariance_
     sc = score_row.reindex(tickers).fillna(0.0).to_numpy().copy()
     rvol = S["_resid_vol"].reindex(columns=tickers).loc[d].fillna(0).to_numpy()
-    alpha = P["assumed_ic"] * rvol * np.sqrt(5) * sc
+    alpha = P["assumed_ic"] * rvol * np.sqrt(P.get("label_horizon", 5)) * sc
     alpha[tickers.index(BENCH)] = 0.0
     b = S["_beta"].reindex(columns=tickers).loc[d].fillna(0).to_numpy().copy()
     b[tickers.index(BENCH)] = 1.0
@@ -183,7 +189,7 @@ def simulate(scores: pd.DataFrame, S: dict, panel, cfg: dict, tickers: list[str]
     hs = np.array([costs["half_spread_bps"].get(t, costs["default_half_spread_bps"]) for t in tickers]) / 1e4
     slip = costs["slippage_bps"] / 1e4
     ls = P.get("long_short")
-    opt = TEOptimizer(tickers, te, P["max_weight"], P["beta_bounds"], long_short=ls)
+    opt = TEOptimizer(tickers, te, P["max_weight"], P["beta_bounds"], amort=20 / P.get("label_horizon", 5), long_short=ls)
     borrow = ls["borrow_bps"] / 1e4 / 252 if ls else 0.0
     idx = hr.loc[start:].dropna(subset=[BENCH]).index
     rets = np.log(panel.close[tickers]).diff()
