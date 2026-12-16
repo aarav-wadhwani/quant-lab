@@ -104,8 +104,10 @@
 
   // ---------------------------------------------------------------- render
   $("forward").innerHTML = D.live_rows > 0
-    ? `<b>Forward record.</b> The paper tracks have logged ${D.live_rows} target rows so far. Findings below still come from backtests; live results appear on the <a href="./">dashboard</a>.`
-    : `<b>No live trades yet.</b> Both paper tracks write forward-only logs, and neither has logged a scheduled trade yet. Every finding below therefore comes from backtests and research runs. The live record will appear on the <a href="./">dashboard</a> as it builds; this page is regenerated from committed results.`;
+    ? `<b>Forward record (as of ${esc(D.generated)}).</b> The paper tracks have logged ${D.live_rows} target rows so far. Findings below still come from backtests; live results appear on the <a href="./">dashboard</a>.`
+    : `<b>No live trades yet (as of ${esc(D.generated)}).</b> Both paper tracks write forward-only logs, and neither has logged a scheduled trade yet. Every finding below therefore comes from backtests and research runs. The live record will appear on the <a href="./">dashboard</a> as it builds; this page is regenerated from committed results.`;
+  const words = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen"];
+  $("count").textContent = words[D.insights.length] || String(D.insights.length);
   $("toc").innerHTML = D.insights.map((x, i) => `<li><a href="#${x.id}">${esc(x.title)}</a></li>`).join("");
   const list = $("list");
   D.insights.forEach((x, i) => {

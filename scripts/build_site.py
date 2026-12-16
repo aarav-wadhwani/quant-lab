@@ -196,7 +196,7 @@ img {{ width: 100%; margin-top: 16px; border: 1px solid var(--rule); border-radi
 <p class="muted">A daily walk-forward model on 23 liquid ETFs. 65% SPY core, 35% tactical sleeve, retrained every evening, paper traded at the next open. The question it answers honestly: does the sleeve beat just holding SPY?</p>
 <p class="cta"><a href="lab.html">Open the Model Lab →</a> <span class="muted">Compare models, ensembles, rules and signal families at 1, 5 and 21-day horizons; build your own blend with sliders.</span></p>
 <p class="cta"><a href="methods.html">Read the methods →</a> <span class="muted">The math behind every model, weight, cost and metric.</span></p>
-<p class="cta"><a href="insights.html">See the insights →</a> <span class="muted">Thirteen things the research found that cut against intuition.</span></p>
+<p class="cta"><a href="insights.html">See the insights →</a> <span class="muted">What the research found that cut against intuition.</span></p>
 <div class="chips"><span>As of {asof}</span><span>Mode: {mode}</span><span>Regime: {regime}</span><span>Updated {updated}</span></div>
 
 <h2>Live record (forward only)</h2>

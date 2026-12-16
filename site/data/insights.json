@@ -36,54 +36,54 @@
   },
   {
    "id": "not-costs",
-   "title": "Trading costs are not why it lags",
-   "claim": "Before any costs, the production model still trailed SPY by 0.96% a year. Costs added another 0.64%.",
-   "body": "The usual story is that a good signal gets eaten by trading costs. Here the signal itself does not add return over SPY, so cheaper execution could not have fixed it. Of the strategies shown, only the research v2 130/30 portfolio is ahead of SPY before costs, and it trades the least. Figures are arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio.",
-   "period": "Research 2010 to mid-2023",
+   "title": "Most of the gap to SPY comes from not owning SPY, and costs eat most of the model's edge",
+   "claim": "A sleeve with no signal at all trailed SPY by 1.65% a year before costs. The production model beat that no-signal sleeve by 0.70% a year before costs, and then paid 0.64% in trading costs.",
+   "body": "Three things separate the strategy from SPY. First, diversifying into bonds, commodities and sectors cost return over a period when US large caps led almost everything; the naive sleeve shows that drag with no forecasting involved. Second, the model's signal added a little on top of the naive sleeve. Third, trading on that signal cost nearly as much as it earned. On the holdout the edge before costs shrank to +0.18% and costs were 0.41%, leaving the model behind the naive sleeve. The slower, cheaper strategies (the 21-day rebuilds and the v2 portfolios) keep more of their edge. Figures are arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio. Both sleeves are affected by a known dead-band accounting issue that can leave a backtest slightly over-invested (methods, section 19).",
+   "period": "Research 2010 to mid-2023 (holdout from July 2023 noted)",
    "source": "site/data/lab.json (gross and cost series)",
    "chart": {
     "type": "grouped",
     "unit": "pct",
     "series": [
      [
-      "gross",
-      "Before costs"
+      "edge",
+      "Edge over the naive sleeve, before costs"
      ],
      [
-      "net",
-      "After costs"
+      "cost",
+      "Trading costs"
      ]
     ],
     "rows": [
      {
       "label": "LightGBM",
-      "gross": -0.009559695689045937,
-      "net": -0.01600158890459364
+      "edge": 0.006982866201413423,
+      "cost": -0.006441893215547704
      },
      {
       "label": "Ridge",
-      "gross": -0.012289864876325086,
-      "net": -0.01847471326855124
+      "edge": 0.004252697014134273,
+      "cost": -0.006184848392226154
      },
      {
       "label": "Ensemble: mean",
-      "gross": -0.016359107968197877,
-      "net": -0.02158179461130742
+      "edge": 0.00018345392226148255,
+      "cost": -0.005222686643109542
      },
      {
       "label": "Rule: 12-1 momentum",
-      "gross": -0.008236225600706715,
-      "net": -0.010766191696113078
+      "edge": 0.008306336289752645,
+      "cost": -0.002529966095406363
      },
      {
-      "label": "Naive sleeve",
-      "gross": -0.01654256189045936,
-      "net": -0.016676176060070665
+      "label": "Rule: low volatility",
+      "edge": 0.01267371408127208,
+      "cost": -0.0007538762544169616
      },
      {
       "label": "v2 130/30, beta 1",
-      "gross": 0.01147188519434629,
-      "net": 0.010543790565371029
+      "edge": 0.02801444708480565,
+      "cost": -0.0009280946289752616
      }
     ]
    }
@@ -298,8 +298,8 @@
   {
    "id": "signal-ic",
    "title": "Calm beats exciting; short-term reversal does nothing",
-   "claim": "The strongest of 18 signals was simply owning low-volatility ETFs (5-day rank IC 0.064, t = 4.4). Five-day reversal, a staple of high-frequency equity trading, had an IC of -0.009.",
-   "body": "Low volatility, betting against beta and avoiding lottery-like assets all point the same way: calmer ETFs earned more per unit of risk than their market exposure implied. Reversal works in single stocks because of liquidity provision across thousands of names; broad ETFs are too diversified and too liquid for it to show up at a weekly horizon. Value (5-year reversal) and carry were negative over the development window. Rank IC is the daily correlation between a signal's ranking and the next 5 days' residual returns (return minus beta times SPY).",
+   "claim": "The strongest of 18 signals was simply owning low-volatility ETFs (5-day rank IC 0.064, t = 4.4). Five-day reversal, a classic statistical-arbitrage signal in single stocks, had an IC of -0.009.",
+   "body": "Low volatility, betting against beta and avoiding lottery-like assets all point the same way: calmer ETFs earned more per unit of risk than their market exposure implied. Reversal profits in single stocks are usually attributed to supplying liquidity across thousands of names; broad ETFs are too diversified and too liquid for it to show up at a weekly horizon. Value (5-year reversal) and carry were negative over the development window. Rank IC is the daily correlation between a signal's ranking and the next 5 days' residual returns (return minus beta times SPY).",
    "period": "Development 2010 to 2017",
    "source": "reports/v2/signal_diagnostics_dev.csv",
    "chart": {
@@ -384,10 +384,10 @@
   },
   {
    "id": "ic-horizon",
-   "title": "Slow signals look three to four times smarter over a month than over a day",
-   "claim": "Low volatility's rank IC rises from 0.027 at 1 day to 0.064 at 5 days and 0.111 at 21 days.",
-   "body": "These signals describe slow traits (how risky an ETF is, its 12-month trend), so their information plays out over weeks. A 1-day label asks them a question they cannot answer and then pays daily trading costs for the attempt. That is why the 21-day rebuilds had the best Sharpe ratio for 14 of 20 Lab strategies on research data, mostly by trading less (median turnover 0.33 times the 5-day level). Longer-horizon ICs have fewer independent observations, so their t-statistics do not grow as fast as the ICs.",
-   "period": "Development 2010 to 2017 (IC); research and holdout (horizon comparison)",
+   "title": "Longer horizons won by trading less, not by forecasting better",
+   "claim": "The 21-day rebuilds had the best Sharpe ratio for 14 of 20 Lab strategies on research data, with median turnover 0.33 times the 5-day level. The signals themselves did not get more reliable.",
+   "body": "Low volatility's rank IC rises from 0.027 at 1 day to 0.064 at 5 days and 0.111 at 21 days. That looks like a signal getting smarter, but it is roughly what any persistent signal does: summing 21 days of a 1-day edge predicts about 0.124 (the 1-day IC times the square root of 21). Meanwhile the evidence weakens, because 21-day windows overlap and there are fewer independent ones: the t-statistic falls from 4.4 at 5 days to 3.7 at 21 days. The gain from a longer horizon is cost, not foresight: the same slow information, traded less often.",
+   "period": "Development 2010 to 2017 (IC); research 2010 to mid-2023 (horizon comparison)",
    "source": "reports/v2/signal_diagnostics_dev.csv; site/data/lab_horizons.json",
    "chart": {
     "type": "grouped",
@@ -526,9 +526,9 @@
   },
   {
    "id": "lazy-winners",
-   "title": "Two of the best-looking sleeves are mostly SPY in disguise",
+   "title": "Two strategies that look safe are mostly SPY in disguise",
    "claim": "Ensemble: rank average and Rule: low volatility invest only 3% and 4% of the sleeve on average; the production model invests 80%.",
-   "body": "Their signals rarely clear the risk-based hurdle, so the sleeve falls back to SPY. That makes them look safe and close to the benchmark, which flatters their Sharpe ratio and drawdown. A strategy that rarely acts cannot lose much to SPY, but it is not demonstrating skill either. The Lab's Sleeve used tile exists to catch this.",
+   "body": "Their signals rarely clear the risk-based hurdle, so the sleeve falls back to SPY. That keeps them close to the benchmark, with small tracking error and drawdowns much like SPY's. A strategy that rarely acts cannot lose much to SPY, but it is not demonstrating skill either. The Lab's Sleeve used tile exists to catch this.",
    "period": "Research 2010 to mid-2023",
    "source": "site/data/lab.json (sleeve_used)",
    "chart": {
@@ -606,18 +606,18 @@
   },
   {
    "id": "breadth",
-   "title": "Eighteen signals are really about seven",
+   "title": "Eighteen signals are really about seven, and more ETFs made results worse",
    "claim": "The correlation structure of the 18 signals implies 7.2 independent bets; the largest common factor alone explains 28% of their variation.",
-   "body": "Momentum over 3, 12 and 12-minus-1 months, trend and 52-week highs largely say the same thing, and so do the four low-risk signals. Grinold's fundamental law says skill scales with the square root of independent bets, so adding a sixth momentum variant adds almost nothing. Adding 30 more ETFs (the broad universe) helped less than expected for a related reason: base beat broad in 26 of 30 like-for-like trials in development and validation, though only 14 of 30 on the holdout.",
-   "period": "Development 2010 to 2017",
-   "source": "reports/v2/signal_correlation_dev.csv; reports/v2/trials*.csv",
+   "body": "Momentum over 3, 12 and 12-minus-1 months, trend and 52-week highs largely say the same thing, and so do the four low-risk signals. Grinold's fundamental law says skill scales with the square root of independent bets, so adding a sixth momentum variant adds almost nothing. The same law predicts that more assets should help, and here it did not: adding 30 ETFs raised the effective number of independent assets from 9.7 to 12.8 (docs/research/firm-methods.md), yet the original universe beat the broad one in 26 of 30 like-for-like trials in development and 26 of 30 in validation (only 14 of 30 on the holdout). The law assumes the signal is equally good on every asset; a likely reading is that these signals were weaker, or costlier to trade, on the added funds.",
+   "period": "Development 2010 to 2017; validation 2018 to mid-2023; holdout noted",
+   "source": "reports/v2/signal_correlation_dev.csv; reports/v2/trials*.csv; docs/research/firm-methods.md",
    "chart": null
   },
   {
    "id": "pbo",
    "title": "Testing more strategies made the overfitting score better, not worse",
    "claim": "The probability of backtest overfitting fell from 0.52 (20 trials) to 0.15 (60) and 0.11 (140).",
-   "body": "PBO asks: if you pick the best trial on one half of the history, how often does it land in the bottom half on the other? It falls when the trial set contains strategies that are consistently good, not when there are fewer trials. The later amendments added trials that share a real, persistent structure (beta held at 1), so the best ones stayed good out of sample. The deflated Sharpe ratio moves the other way: it charges for every extra trial, which is why the chosen portfolio's development DSR was only 0.14.",
+   "body": "PBO asks: if you pick the best trial on one half of the history, how often does it land in the bottom half on the other? It falls when the trial set contains strategies that are consistently good, not when there are fewer trials. The later amendments added trials that share a real, persistent structure (beta held at 1), so the best ones stayed good out of sample. The deflated Sharpe ratio moves the other way: it charges for every extra trial, which is why the chosen portfolio's development DSR was only 0.14. One caveat weakens the good news: Amendment 2 was designed after the validation results had been seen, and validation is inside the sample PBO splits, so the lower score is not clean evidence.",
    "period": "2010 to mid-2023 (CSCV with 16 blocks)",
    "source": "reports/v2/verdict.json, verdict_amend2.json, verdict_amend3.json",
    "chart": {
