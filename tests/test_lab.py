@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pandas as pd
 
@@ -21,3 +23,19 @@ def test_sleeve_only_rescales_and_parks_rest_in_core(cfg):
     so = sleeve_only(t, cfg, ["GLD"])
     assert np.allclose(so["GLD"], [1.0, 0.0])
     assert np.allclose(so["SPY"], [0.0, 1.0])
+
+
+def test_insights_build_from_committed_results():
+    import importlib.util
+    from pathlib import Path
+
+    p = Path(__file__).resolve().parents[1] / "scripts" / "insights.py"
+    spec = importlib.util.spec_from_file_location("insights", p)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    data = mod.build()
+    assert len(data["insights"]) >= 10
+    text = json.dumps(data)
+    assert "—" not in text  # house style: no em dashes
+    for x in data["insights"]:
+        assert x["period"] and x["source"] and x["claim"]

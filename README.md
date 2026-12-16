@@ -73,6 +73,11 @@ What this says so far:
 
 The strategy is paper trading as an **experiment**. Changes from here are tested on research data only, and the live record on the dashboard is the real test.
 
+## Methods and Insights
+
+- [Methods](https://aarav-wadhwani.github.io/quant-lab/methods.html): a research report on the math behind every model, weight, cost, metric and overfitting control on the Lab.
+- [Insights](https://aarav-wadhwani.github.io/quant-lab/insights.html): thirteen counterintuitive findings from the backtests and research, each with its period and source file. Rebuilt from committed results by `python scripts/insights.py`.
+
 ## Model Lab
 
 **Interactive:** https://aarav-wadhwani.github.io/quant-lab/lab.html · static tables: [reports/lab](reports/lab/)
