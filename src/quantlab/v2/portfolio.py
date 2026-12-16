@@ -97,11 +97,15 @@ def _ml_combine(S, label, method, dates, idx) -> pd.DataFrame:
 class TEOptimizer:
     """max alpha.w - (cost/amort).|w - w0|  s.t. long-only, fully invested, caps, beta band, TE <= budget."""
 
-    def __init__(self, tickers: list[str], te: float, max_w: float, beta_bounds, amort: float = 4.0):
+    def __init__(self, tickers: list[str], te: float, max_w: float, beta_bounds, amort: float = 4.0,
+                 long_short: dict | None = None):
         n = len(tickers)
         self.tickers = tickers
         self.b = np.array([1.0 if t == BENCH else 0.0 for t in tickers])
-        self.w = cp.Variable(n)
+        self.ls = long_short
+        self.wl = cp.Variable(n, nonneg=True)
+        self.ws = cp.Variable(n, nonneg=True)
+        self.w = self.wl - self.ws
         self.alpha = cp.Parameter(n)
         self.beta = cp.Parameter(n)
         self.cost = cp.Parameter(n, nonneg=True)
@@ -109,7 +113,14 @@ class TEOptimizer:
         self.ub = cp.Parameter(n, nonneg=True)
         self.L = cp.Parameter((n, n))
         obj = self.alpha @ self.w - cp.sum(cp.multiply(self.cost / amort, cp.abs(self.w - self.w0)))
-        cons = [cp.sum(self.w) == 1, self.w >= 0, self.w <= self.ub,
+        self.short_ub = cp.Parameter(n, nonneg=True)
+        if long_short:
+            obj = obj - long_short["borrow_bps"] / 1e4 / 252 * 5 * cp.sum(self.ws)
+            short_cons = [self.ws <= self.short_ub, cp.sum(self.ws) <= long_short["max_short_total"],
+                          cp.sum(self.wl) <= 1 + long_short["max_short_total"]]
+        else:
+            short_cons = [self.ws == 0]
+        cons = short_cons + [cp.sum(self.w) == 1, self.wl <= self.ub,
                 self.beta @ self.w >= beta_bounds[0], self.beta @ self.w <= beta_bounds[1],
                 cp.norm(self.L.T @ (self.w - self.b)) * np.sqrt(252) <= te]
         self.prob = cp.Problem(cp.Maximize(obj), cons)
@@ -126,14 +137,19 @@ class TEOptimizer:
         L = np.linalg.cholesky(C + 1e-10 * np.eye(n))
         self.alpha.value, self.beta.value, self.cost.value = alpha, beta, cost
         self.w0.value, self.ub.value, self.L.value = w0, ub, L
+        su = np.where(elig, self.ls["max_short_name"] if self.ls else 0.0, 0.0)
+        su[self.b == 1] = 0.0
+        self.short_ub.value = su
         try:
             self.prob.solve(solver=cp.CLARABEL)
         except cp.SolverError:
             return w0
         if self.w.value is None or self.prob.status not in ("optimal", "optimal_inaccurate"):
             return w0
-        w = np.clip(self.w.value, 0, None)
-        w[w < 1e-4] = 0
+        w = np.asarray(self.w.value).copy()
+        w[np.abs(w) < 1e-4] = 0
+        if not self.ls:
+            w = np.clip(w, 0, None)
         return w / w.sum()
 
 
@@ -145,7 +161,9 @@ def simulate(scores: pd.DataFrame, S: dict, panel, cfg: dict, tickers: list[str]
     costs = cfg["costs"]
     hs = np.array([costs["half_spread_bps"].get(t, costs["default_half_spread_bps"]) for t in tickers]) / 1e4
     slip = costs["slippage_bps"] / 1e4
-    opt = TEOptimizer(tickers, te, P["max_weight"], P["beta_bounds"])
+    ls = P.get("long_short")
+    opt = TEOptimizer(tickers, te, P["max_weight"], P["beta_bounds"], long_short=ls)
+    borrow = ls["borrow_bps"] / 1e4 / 252 if ls else 0.0
     idx = hr.loc[start:].dropna(subset=[BENCH]).index
     rets = np.log(panel.close[tickers]).diff()
     beta = S["_beta"].reindex(columns=tickers)
@@ -174,8 +192,9 @@ def simulate(scores: pd.DataFrame, S: dict, panel, cfg: dict, tickers: list[str]
             c_slip[k], c_half[k], turn[k] = slip * dw.sum(), (hs * dw).sum(), dw.sum()
             w = new
         W[k] = w
-        g = float(w @ H[k]); gross[k] = g
+        g = float(w @ H[k]); gross[k] = g - borrow * float(np.clip(-w, 0, None).sum())
         w = w * (1 + H[k]) / (1 + g) if (1 + g) != 0 else w
-    s = lambda a: pd.Series(a, idx)
+    def s(a):
+        return pd.Series(a, idx)
     return {"gross": s(gross), "slip": s(c_slip), "half": s(c_half), "net": s(gross - c_slip - c_half),
             "turnover": s(turn), "weights": pd.DataFrame(W, idx, tickers)}
