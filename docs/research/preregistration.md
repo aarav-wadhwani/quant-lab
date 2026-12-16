@@ -149,3 +149,35 @@ Rules fixed now:
 3. Stop early if the record trails SPY by more than 10 percentage points, or if realized
    tracking error goes above 9% (1.5 times the 6% budget) over any trailing 63 sessions.
 4. Moving to real money needs the owner's decision after the 24-month review, at the earliest.
+
+## Amendment 3: forecast horizons of 1, 5 and 21 sessions (committed before any run)
+
+Requested by the owner: compare a 1-day and a 21-day horizon with the existing 5-day one. Validation
+and holdout have both been seen, so **every horizon result is informational**. Nothing here changes
+production or the frozen paper track (both stay at 5 days).
+
+What a horizon h changes, everywhere at once (h = 5 reproduces the existing results):
+
+| Setting | Rule | h = 1 | h = 5 | h = 21 |
+|---|---|---:|---:|---:|
+| Label | open[t+1] to open[t+1+h] (v2: residual) | 1 | 5 | 21 |
+| Label gap | h + 1 sessions | 2 | 6 | 22 |
+| v2 rebalance | every h sessions | 1 | 5 | 21 |
+| v2 alpha | 0.02 × residual vol × √h × score | √1 | √5 | √21 |
+| v2 cost amortization | over 20 sessions, i.e. 20 / h rebalances | 20 | 4 | 0.95 |
+| v2 refit of ridge, LightGBM, IC weights | every 20 sessions | 20 | 20 | 21 |
+| Lab hurdle hold period | h sessions | 1 | 5 | 21 |
+| Lab signal smoothing half-life | h sessions | 1 | 5 | 21 |
+| Lab model refit | every 5 sessions (unchanged) | 5 | 5 | 5 |
+
+The assumed IC stays 0.02 at every horizon (not re-estimated, to avoid fitting). The 21-day v2
+refit is every rebalance (21 sessions), the nearest schedule to 20.
+
+**v2 trials:** arms A and B, each the full 20-trial grid, at h = 1 and h = 21 (80 new trials, 140
+in total). Reported per horizon: the best development trial, and the frozen configuration
+`base|equal|te6` of each arm across all three horizons (the like-for-like comparison). PBO over all
+140 trials.
+
+**Model Lab:** every model, ensemble, rule and family rebuilt at h = 1 and h = 21, with a horizon
+switch and a cross-horizon table. Choosing a horizon from these results is not allowed; a new
+horizon for production would need its own forward paper test.

@@ -37,3 +37,15 @@ def test_optimizer_respects_beta_te_and_shorts():
     assert 0.98 - 1e-4 <= w @ beta <= 1.02 + 1e-4
     assert np.sqrt((w - b) @ cov @ (w - b) * 252) <= 0.05 + 1e-4
     assert w[1] > 0 and w[2] < 0 and w[2] >= -0.1 - 1e-6
+
+
+def test_horizon_settings_match_preregistration():
+    from quantlab.config import load_config
+    from quantlab.lab.build import horizon_cfg, out_path
+    from quantlab.v2.portfolio import _refit_every
+
+    for h in (1, 5, 21):
+        c = horizon_cfg(load_config(), h)
+        assert c["model"]["label_horizon"] == c["portfolio"]["hold_horizon_days"] == c["portfolio"]["signal_halflife"] == h
+    assert [_refit_every(h) for h in (1, 5, 21)] == [20, 4, 1]
+    assert out_path(5).name == "lab.json" and out_path(21).name == "lab_h21.json"

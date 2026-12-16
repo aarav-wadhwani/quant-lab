@@ -30,6 +30,7 @@ p { margin: 6px 0; }
 .seg button { border:0; background:transparent; color:var(--ink); padding: 6px 12px; font: inherit; font-size: 14px; cursor:pointer; }
 .seg button + button { border-left:1px solid var(--rule); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+#hzTable td.cur, #hzTable th.cur { background: var(--panel); }
 input[type=range] { accent-color: var(--s1); width: 150px; }
 .card { border:1px solid var(--rule); border-radius: 10px; padding: 16px 18px; background: var(--bg); }
 .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap: 18px; }
@@ -88,10 +89,12 @@ tbody tr.blend td { font-weight: 650; }
 <main>
 <div class="crumb"><a href="./">← Dashboard</a></div>
 <h1>Model Lab</h1>
-<p class="muted">Every model, ensemble, rule and signal family below uses the same features, the same 5-day label, the same refit cadence, the same risk-based pricing step, and the same costs and next-open fills. The only thing that changes is the signal. Mix them with the sliders and every number on the page recomputes.</p>
+<p class="muted">Every model, ensemble, rule and signal family below uses the same features, the same label (its horizon is set by the Horizon switch: 1, 5 or 21 sessions), the same refit cadence, the same risk-based pricing step, and the same costs and next-open fills. The only thing that changes is the signal. Mix them with the sliders and every number on the page recomputes.</p>
 <div class="warn"><b>Read the holdout honestly.</b> Model choices for production were made on the research period only. The holdout is shown for information. Picking whichever strategy happens to look best on the holdout would quietly turn it back into training data. The <i>Optimize on research</i> button shows how big that trap is.</div>
 
 <div class="controls" role="group" aria-label="Global controls">
+  <div class="ctl"><label>Horizon</label><div class="seg" id="horizon">
+    <button data-h="1" aria-pressed="false">1 day</button><button data-h="5" aria-pressed="true">5 days</button><button data-h="21" aria-pressed="false">21 days</button></div></div>
   <div class="ctl"><label>Period</label><div class="seg" id="period">
     <button data-p="research" aria-pressed="true">Research 2010 to mid-2023</button><button data-p="holdout" aria-pressed="false">Holdout</button><button data-p="full" aria-pressed="false">Full</button></div></div>
   <div class="ctl"><label for="core">SPY core</label><input id="core" type="range" min="0" max="100" step="5" value="65"><output id="coreOut">65%</output></div>
@@ -121,6 +124,14 @@ tbody tr.blend td { font-weight: 650; }
     </div>
   </div>
 </div>
+
+<section id="hzSection">
+<h2>Horizons: the same strategy at 1, 5 and 21 days</h2>
+<p class="muted">Each column is a separate rebuild: models retrained on that horizon's label, with the cost hurdle and signal smoothing set to the same horizon. Fixed at a 65% SPY core and 5 bps slippage; the period follows the Period switch. Production and the paper tracks use 5 days, and no horizon was chosen from this table.</p>
+<div class="ctl toggle">Metric: <div class="seg" id="hzMetric"><button data-m="sharpe" aria-pressed="true">Sharpe</button><button data-m="excess" aria-pressed="false">Excess vs SPY</button><button data-m="ir" aria-pressed="false">IR</button><button data-m="cost" aria-pressed="false">Cost drag / yr</button><button data-m="turnover" aria-pressed="false">Turnover / yr</button></div></div>
+<div class="scroll"><table id="hzTable" class="board"></table></div>
+<p class="note">Bold marks the best horizon in each row (lowest, for cost and turnover). The shaded column is the horizon this page is showing.</p>
+</section>
 
 <h2>What if?</h2>
 <p class="muted">The blend above, re-run across every core weight and every trading cost. Both periods are shown, each relative to SPY in that period, so the market's mood does not move the lines.</p>

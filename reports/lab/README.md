@@ -1,6 +1,6 @@
-# Model Lab
+# Model Lab (5-session horizon)
 
-Generated 2026-12-16 02:36 UTC. Total portfolio = 65% SPY + 35% sleeve, after costs, fills at the next open. Interactive version: `site/lab.html`.
+Generated 2026-12-16 03:46 UTC. Total portfolio = 65% SPY + 35% sleeve, after costs, fills at the next open. Interactive version: `site/lab.html`.
 
 Model choices are made on the research period. Holdout columns are for information only.
 

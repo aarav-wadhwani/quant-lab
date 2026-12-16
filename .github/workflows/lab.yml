@@ -31,6 +31,7 @@ jobs:
       fail-fast: true
       matrix:
         model: [ridge, logistic, rf, lgbm, mlp]
+        horizon: [1, 5, 21]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -42,10 +43,10 @@ jobs:
         with:
           name: raw
           path: data/raw
-      - run: python scripts/model_lab.py run ${{ matrix.model }}
+      - run: python scripts/model_lab.py run ${{ matrix.model }} --horizon ${{ matrix.horizon }}
       - uses: actions/upload-artifact@v4
         with:
-          name: lab-${{ matrix.model }}
+          name: lab-${{ matrix.model }}-h${{ matrix.horizon }}
           path: data/lab
 
   build:
@@ -69,12 +70,15 @@ jobs:
           pattern: lab-*
           path: data/lab
           merge-multiple: true
-      - run: python scripts/model_lab.py build
+      - run: |
+          python scripts/model_lab.py build --horizon 1
+          python scripts/model_lab.py build --horizon 21
+          python scripts/model_lab.py build
       - name: Commit
         run: |
           git config user.name "quant-lab bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data/lab.json reports/lab
+          git add site/data/lab*.json reports/lab
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "Model Lab refresh $(date -u +%Y-%m-%d)"
           git pull --rebase
