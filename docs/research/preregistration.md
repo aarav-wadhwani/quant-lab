@@ -130,3 +130,22 @@ Selection: the trial with the highest development IR among the 40 new trials. **
 are informational only**, since validation has been seen. PBO and the deflated Sharpe ratio are
 computed over **all 60 trials** run so far. Whatever wins is a candidate for forward paper trading,
 which is the only remaining clean test, and only with the owner's approval.
+
+## Forward paper test (committed 2026-12-16, before its first run)
+
+The Amendment 2 selection `B|base|equal|te6` is frozen in `config/v2_paper.yaml` and runs daily via
+`.github/workflows/v2_paper.yml`. Two forward-only records in `live/v2/`:
+- **Shadow book** from the first scheduled run: logged targets replayed with the backtest's fill,
+  cost and borrow rules.
+- **Paper account**: a separate Alpaca paper account (whole-share DAY market orders after the close,
+  shorts only in easy-to-borrow ETFs), once its keys are set. Production is untouched.
+
+Rules fixed now:
+1. No edits to the frozen config. Any change is a new strategy with a new start date.
+2. Reviews at 12 and 24 months on the paper account (the shadow book if the account is not live).
+   Success at 24 months: IR vs SPY above 0 with excess return above 0 after costs. With an
+   expected IR of about 0.5, one year has a t-stat of only about 0.5, so 12 months can rule out
+   failure, not confirm success.
+3. Stop early if the record trails SPY by more than 10 percentage points, or if realized
+   tracking error goes above 9% (1.5 times the 6% budget) over any trailing 63 sessions.
+4. Moving to real money needs the owner's decision after the 24-month review, at the earliest.

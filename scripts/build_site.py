@@ -49,6 +49,41 @@ def live_series() -> tuple[str, list[dict]]:
     return "", []
 
 
+def v2_section() -> str:
+    """Forward paper track of the frozen research v2 130/30 strategy (live/v2)."""
+    d = LIVE / "v2"
+    if not (d / "latest.json").exists():
+        return ("<p class='muted'>Starts with the first scheduled run of the <code>v2-paper</code> workflow. "
+                "Shadow book first; a separate whole-share Alpaca paper account once its keys are set.</p>")
+    lt = json.loads((d / "latest.json").read_text())
+    parts = [f"<p class='muted'>Frozen config <code>{html.escape(lt['frozen_trial'])}</code> "
+             f"(research only: 130/30, beta held at 1). Mode: <b>{html.escape(lt['mode'])}</b>. As of {lt['date']}; "
+             f"next rebalance in {lt['next_rebalance_in']} session(s). Long {lt['gross_long']:.0%}, short "
+             f"{lt['gross_short']:.0%}, beta {lt['beta']:.2f}.</p>"]
+    for fname, label in [("nav.csv", "Paper account"), ("shadow_nav.csv", "Shadow book (logged targets, backtest fill rules)")]:
+        p = d / fname
+        if not p.exists():
+            continue
+        s = pd.read_csv(p)
+        if fname == "nav.csv":
+            if len(s) < 2:
+                continue
+            strat, spy = s["equity"].iloc[-1] / s["equity"].iloc[0] - 1, s["spy_close"].iloc[-1] / s["spy_close"].iloc[0] - 1
+        else:
+            if not len(s):
+                continue
+            strat, spy = s["strategy_index"].iloc[-1] / 100 - 1, s["spy_index"].iloc[-1] / 100 - 1
+        parts.append(f"<p>{label}: <b>{strat:+.2%}</b> vs SPY {spy:+.2%} over {len(s)} sessions since {s['date'].iloc[0]}.</p>")
+    st = lt.get("stop_rules") or {}
+    if st.get("stop"):
+        parts.append("<p><span class='badge fail'>STOP RULE HIT</span> The pre-registered stop rule has triggered; the track should be halted and reviewed.</p>")
+    rows = "".join(f"<tr><td>{k}</td><td>{v:+.1%}</td></tr>" for k, v in lt["targets"].items())
+    parts.append(f"<div class='scroll'><table><thead><tr><th>ETF</th><th>Target weight</th></tr></thead><tbody>{rows}</tbody></table></div>")
+    parts.append("<p class='note'>Forward-only record, never back-filled. One year of data cannot confirm an edge this size; "
+                 "see the forward-test rules in docs/research/preregistration.md.</p>")
+    return "".join(parts)
+
+
 def backtest_section(name: str) -> str:
     p = REPORTS / name / "summary.json"
     if not p.exists():
@@ -109,6 +144,7 @@ def main() -> None:
         sc_rows=sc_rows or "<tr><td colspan=6>No run yet</td></tr>",
         fam=html.escape(fam),
         research=backtest_section("research"),
+        v2=v2_section(),
         holdout=backtest_section("holdout"),
     )
     (SITE / "index.html").write_text(page)
@@ -173,6 +209,9 @@ img {{ width: 100%; margin-top: 16px; border: 1px solid var(--rule); border-radi
 <div class="scroll"><table><thead><tr><th>Sleeve candidate</th><th>Conviction</th><th>Exp. bps/day</th><th>Hurdle bps</th><th>Edge / risk</th><th>Weight</th></tr></thead><tbody>{sc_rows}</tbody></table></div>
 </div>
 <p class="note">Family weights: {fam}. Conviction 50 means no view. A sleeve position needs expected return above its hurdle (trading cost plus a charge for risk that overlaps the SPY core).</p>
+
+<h2>Research track: v2 130/30 (separate paper book)</h2>
+{v2}
 
 <h2>Backtest: research period</h2>
 <p class="note">The only period used for design decisions.</p>
