@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-16",
+  "mode": "shadow book only",
+  "strategy": "v2-13030-beta1",
+  "frozen_trial": "B|base|equal|te6",
+  "rebalanced": true,
+  "next_rebalance_in": 5,
+  "targets": {
+    "SPY": 1.0,
+    "XLB": 0.1517,
+    "QQQ": 0.1063,
+    "XLE": 0.0211,
+    "DBC": 0.0209,
+    "GLD": -0.0125,
+    "DBA": -0.0392,
+    "HYG": -0.0483,
+    "XLC": -0.1,
+    "SLV": -0.1
+  },
+  "gross_long": 1.3,
+  "gross_short": 0.3,
+  "beta": 0.98,
+  "not_shortable": null,
+  "account": null,
+  "orders": [],
+  "stop_rules": null,
+  "generated": "2026-12-17 02:41 UTC"
+}

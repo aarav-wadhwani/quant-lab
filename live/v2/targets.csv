@@ -1,0 +1,11 @@
+date,ticker,weight,price,mode
+2026-12-16,DBA,-0.039154,25.78,shadow book only
+2026-12-16,DBC,0.020879,28.61,shadow book only
+2026-12-16,GLD,-0.012513,335.09,shadow book only
+2026-12-16,HYG,-0.048331,76.08,shadow book only
+2026-12-16,QQQ,0.106287,638.94,shadow book only
+2026-12-16,SLV,-0.1,38.25,shadow book only
+2026-12-16,SPY,1.0,696.15,shadow book only
+2026-12-16,XLB,0.151735,47.94,shadow book only
+2026-12-16,XLC,-0.1,108.8,shadow book only
+2026-12-16,XLE,0.021097,57.19,shadow book only
