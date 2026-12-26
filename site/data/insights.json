@@ -1,12 +1,12 @@
 {
- "generated": "2026-12-15",
- "live_rows": 0,
+ "generated": "2026-12-26",
+ "live_rows": 48,
  "insights": [
   {
    "id": "win-rate",
    "title": "Winning 60% of trades is not skill",
-   "claim": "The production model's trades made money 60% of the time, but beat SPY over the same days only 51% of the time.",
-   "body": "A long-only sleeve rides the market, and the market rises on most stretches. The profit factor of 1.48 looks strong for the same reason. Measured against what SPY did while each position was held, the model is a coin flip. In the holdout the beat-SPY rate fell to 44%. This is why every number on the Lab is shown relative to SPY.",
+   "claim": "The production model's trades made money 60% of the time, but beat SPY over the same days only 48% of the time.",
+   "body": "A long-only sleeve rides the market, and the market rises on most stretches. The profit factor of 1.56 looks strong for the same reason. Measured against what SPY did while each position was held, the model is a coin flip. In the holdout the beat-SPY rate fell to 45%. This is why every number on the Lab is shown relative to SPY.",
    "period": "Research 2010 to mid-2023; holdout from July 2023",
    "source": "site/data/lab.json (LightGBM trade stats)",
    "chart": {
@@ -17,19 +17,19 @@
     "rows": [
      {
       "label": "Trades that made money (research)",
-      "v": 0.5959752321981424
+      "v": 0.6021671826625387
      },
      {
       "label": "Trades that beat SPY (research)",
-      "v": 0.5077399380804953
+      "v": 0.4845201238390093
      },
      {
       "label": "Trades that made money (holdout)",
-      "v": 0.5639097744360902
+      "v": 0.5454545454545454
      },
      {
       "label": "Trades that beat SPY (holdout)",
-      "v": 0.44360902255639095
+      "v": 0.45454545454545453
      }
     ]
    }
@@ -37,8 +37,8 @@
   {
    "id": "not-costs",
    "title": "Most of the gap to SPY comes from not owning SPY, and costs eat most of the model's edge",
-   "claim": "A sleeve with no signal at all trailed SPY by 2.14% a year before costs. The production model beat that no-signal sleeve by 1.05% a year before costs, and then paid 0.70% in trading costs.",
-   "body": "Three things separate the strategy from SPY. First, diversifying into bonds, commodities and sectors cost return over a period when US large caps led almost everything; the naive sleeve shows that drag with no forecasting involved. Second, the model's signal added a little on top of the naive sleeve. Third, trading on that signal cost nearly as much as it earned. On the holdout the edge before costs shrank to +1.22% and costs were 0.46%, leaving the model behind the naive sleeve. The slower, cheaper strategies (the 21-day rebuilds and the v2 portfolios) keep more of their edge. Figures are arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio.",
+   "claim": "A sleeve with no signal at all trailed SPY by 2.14% a year before costs. The production model beat that no-signal sleeve by 0.94% a year before costs, and then paid 0.69% in trading costs.",
+   "body": "Three things separate the strategy from SPY. First, diversifying into bonds, commodities and sectors cost return over a period when US large caps led almost everything; the naive sleeve shows that drag with no forecasting involved. Second, the model's signal added a little on top of the naive sleeve. Third, trading on that signal cost nearly as much as it earned. On the holdout the edge before costs shrank to +1.89% and costs were 0.45%, leaving the model behind the naive sleeve. The slower, cheaper strategies (the 21-day rebuilds and the v2 portfolios) keep more of their edge. Figures are arithmetic annual excess return of the 65% SPY plus 35% sleeve portfolio.",
    "period": "Research 2010 to mid-2023 (holdout from July 2023 noted)",
    "source": "site/data/lab.json (gross and cost series)",
    "chart": {
@@ -57,32 +57,32 @@
     "rows": [
      {
       "label": "LightGBM",
-      "edge": 0.010477921060070674,
-      "cost": -0.006977791325088344
+      "edge": 0.0094436332155477,
+      "cost": -0.0068759016254416935
      },
      {
       "label": "Ridge",
-      "edge": 0.009966971395759715,
-      "cost": -0.0065821327738515845
+      "edge": 0.009765682685512363,
+      "cost": -0.0065755307597173095
      },
      {
       "label": "Ensemble: mean",
-      "edge": 0.0035708689399293267,
-      "cost": -0.005655793833922264
+      "edge": 0.0045604724204946975,
+      "cost": -0.005851114240282687
      },
      {
       "label": "Rule: 12-1 momentum",
-      "edge": 0.0134292603180212,
-      "cost": -0.002545580300353359
+      "edge": 0.012932249681978793,
+      "cost": -0.002657934010600705
      },
      {
       "label": "Rule: low volatility",
-      "edge": 0.017572481289752653,
-      "cost": -0.0007572733568904605
+      "edge": 0.018020314452296814,
+      "cost": -0.0008095077031802112
      },
      {
       "label": "v2 130/30, beta 1",
-      "edge": 0.03284296595406361,
+      "edge": 0.03284304646643109,
       "cost": -0.0009280946289752616
      }
     ]
@@ -150,8 +150,8 @@
   {
    "id": "rank-decay",
    "title": "The research leaderboard barely predicts the holdout leaderboard",
-   "claim": "Across 22 sleeve strategies, the rank correlation between research and holdout excess return is 0.36 (p = 0.10). For Sharpe ratio it is -0.07.",
-   "body": "If research results carried real information about the future, the points would line up along a rising diagonal. They scatter. The research leader, v2 130/30, beta 1, went from +1.05% to -0.46% a year. This is exactly the trap the Lab's Optimize on research button demonstrates, and the reason production choices were frozen before the holdout was run. Note that the research v2 portfolios were themselves selected using this research window.",
+   "claim": "Across 22 sleeve strategies, the rank correlation between research and holdout excess return is 0.33 (p = 0.13). For Sharpe ratio it is -0.08.",
+   "body": "If research results carried real information about the future, the points would line up along a rising diagonal. They scatter. The research leader, v2 130/30, beta 1, went from +1.05% to -0.61% a year. This is exactly the trap the Lab's Optimize on research button demonstrates, and the reason production choices were frozen before the holdout was run. Note that the research v2 portfolios were themselves selected using this research window.",
    "period": "Research 2010 to mid-2023 versus holdout from July 2023",
    "source": "site/data/lab.json",
    "chart": {
@@ -162,134 +162,134 @@
     "points": [
      {
       "label": "Ridge",
-      "x": -0.017986242137809184,
-      "y": 0.001457061951219509,
+      "x": -0.018181066484098934,
+      "y": -0.0007866140851553543,
       "group": "model"
      },
      {
       "label": "Logistic",
-      "x": -0.02480157768551237,
-      "y": 0.008284786829268295,
+      "x": -0.02585583519434629,
+      "y": 0.0035832747065592608,
       "group": "model"
      },
      {
       "label": "Random forest",
-      "x": -0.01437519752650177,
-      "y": -0.014352711219512192,
+      "x": -0.024842368886925793,
+      "y": -0.0203960114844649,
       "group": "model"
      },
      {
       "label": "LightGBM",
-      "x": -0.017870951024734984,
-      "y": -0.0129757156097561,
+      "x": -0.018803486819787982,
+      "y": -0.006399595097813575,
       "group": "model"
      },
      {
       "label": "MLP neural net",
-      "x": -0.03442796618374558,
-      "y": -0.024225323414634143,
+      "x": -0.031208141554770318,
+      "y": -0.02092075581127733,
       "group": "model"
      },
      {
       "label": "Ensemble: mean",
-      "x": -0.02345600565371025,
-      "y": -0.015896661951219512,
+      "x": -0.022661860229681977,
+      "y": -0.02090197905638665,
       "group": "ensemble"
      },
      {
       "label": "Ensemble: rank average",
-      "x": -0.0032447886572438134,
-      "y": 0.0040355136585365865,
+      "x": -0.002286320088339223,
+      "y": 0.0011743591484464947,
       "group": "ensemble"
      },
      {
       "label": "Ensemble: IC-weighted",
-      "x": -0.019375160989399298,
-      "y": -0.011201256585365848,
+      "x": -0.02204565492932862,
+      "y": 0.004281079815880329,
       "group": "ensemble"
      },
      {
       "label": "Ensemble: trees",
-      "x": -0.014381867067137809,
-      "y": -0.014772926341463407,
+      "x": -0.022325263992932852,
+      "y": -0.01684208941311853,
       "group": "ensemble"
      },
      {
       "label": "Rule: 12-1 momentum",
-      "x": -0.010487400742049473,
-      "y": 0.016044768292682938,
+      "x": -0.0110969027385159,
+      "y": 0.019235191898734173,
       "group": "rule"
      },
      {
       "label": "Rule: low volatility",
-      "x": -0.0045558728268551224,
-      "y": -0.007380526829268291,
+      "x": -0.004160411660777385,
+      "y": -0.007378026421173764,
       "group": "rule"
      },
      {
       "label": "Rule: 50-day trend",
-      "x": -0.015821807385159006,
-      "y": 0.00866675121951219,
+      "x": -0.01759264833922262,
+      "y": 0.009304074890678941,
       "group": "rule"
      },
      {
       "label": "Family: momentum",
-      "x": -0.023025718992932858,
-      "y": -0.0005163029268292628,
+      "x": -0.021252205547703178,
+      "y": -0.006511890241657086,
       "group": "family"
      },
      {
       "label": "Family: volatility",
-      "x": -0.0253896374204947,
-      "y": -0.01650244536585366,
+      "x": -0.026078438904593635,
+      "y": -0.01923869350978136,
       "group": "family"
      },
      {
       "label": "Family: volume",
-      "x": -0.030275301890459367,
-      "y": -0.00971706878048779,
+      "x": -0.03265785763250883,
+      "y": 0.0018330984579977031,
       "group": "family"
      },
      {
       "label": "Family: cross asset",
-      "x": -0.015139168992932864,
-      "y": -0.011034188780487805,
+      "x": -0.01482732641342756,
+      "y": -0.017895597307249714,
       "group": "family"
      },
      {
       "label": "Family: macro",
-      "x": -0.01880168438162544,
-      "y": -0.0003560985365853637,
+      "x": -0.0226105219081272,
+      "y": -0.0026265635212888386,
       "group": "family"
      },
      {
       "label": "Family: curve",
-      "x": -0.01941330307420495,
-      "y": 0.013031432195121949,
+      "x": -0.018316514257950528,
+      "y": 0.00519141749136939,
       "group": "family"
      },
      {
       "label": "Naive sleeve",
-      "x": -0.021627702243816257,
-      "y": -0.020792642926829266,
+      "x": -0.021627826908127205,
+      "y": -0.0210248094821634,
       "group": "baseline"
      },
      {
       "label": "v2 pre-registered pick (failed)",
-      "x": -0.0014640135159010622,
-      "y": -0.0029605082926829254,
+      "x": -0.00146407065371025,
+      "y": -0.00444668064441887,
       "group": "firm"
      },
      {
       "label": "v2 long-only, beta 1",
-      "x": 0.0017975554770318033,
-      "y": 0.004085094146341471,
+      "x": 0.0017974983392226155,
+      "y": 0.0021724299424626115,
       "group": "firm"
      },
      {
       "label": "v2 130/30, beta 1",
-      "x": 0.010543790565371029,
-      "y": -0.00464975853658536,
+      "x": 0.010543733427561838,
+      "y": -0.006120623268124277,
       "group": "firm"
      }
     ]
@@ -464,23 +464,23 @@
     "rows": [
      {
       "label": "Risk-on, research (2961 days)",
-      "ret": 0.11809521702127658,
-      "vol": 0.13611113235075573
+      "ret": 0.11809551489361703,
+      "vol": 0.13611115189253709
      },
      {
       "label": "Risk-off, research (435 days)",
-      "ret": 0.2428970648275862,
-      "vol": 0.30489642993158717
+      "ret": 0.24289631172413798,
+      "vol": 0.3048965742627833
      },
      {
-      "label": "Risk-on, holdout (796 days)",
-      "ret": 0.15069824773869345,
-      "vol": 0.12517832018044456
+      "label": "Risk-on, holdout (797 days)",
+      "ret": 0.15026026449184443,
+      "vol": 0.12510200625927007
      },
      {
-      "label": "Risk-off, holdout (65 days)",
-      "ret": 0.3748829538461541,
-      "vol": 0.35554630567676443
+      "label": "Risk-off, holdout (72 days)",
+      "ret": 0.32700045,
+      "vol": 0.34573238624408204
      }
     ]
    }
@@ -527,7 +527,7 @@
   {
    "id": "lazy-winners",
    "title": "Two strategies that look safe are mostly SPY in disguise",
-   "claim": "Ensemble: rank average and Rule: low volatility invest only 3% and 4% of the sleeve on average; the production model invests 77%.",
+   "claim": "Ensemble: rank average and Rule: low volatility invest only 3% and 4% of the sleeve on average; the production model invests 78%.",
    "body": "Their signals rarely clear the risk-based hurdle, so the sleeve falls back to SPY. That keeps them close to the benchmark, with small tracking error and drawdowns much like SPY's. A strategy that rarely acts cannot lose much to SPY, but it is not demonstrating skill either. The Lab's Sleeve used tile exists to catch this.",
    "period": "Research 2010 to mid-2023",
    "source": "site/data/lab.json (sleeve_used)",
@@ -537,51 +537,51 @@
     "rows": [
      {
       "label": "Ensemble: rank average",
-      "v": 0.029682770355263656
+      "v": 0.029226193922730338
      },
      {
       "label": "Rule: low volatility",
-      "v": 0.03821913479611762
+      "v": 0.03825378108640012
      },
      {
       "label": "Rule: 50-day trend",
-      "v": 0.3016047958669231
+      "v": 0.3016438062144416
      },
      {
       "label": "Rule: 12-1 momentum",
-      "v": 0.3082727473732485
-     },
-     {
-      "label": "Ensemble: mean",
-      "v": 0.7305857624147911
+      "v": 0.3111609877647999
      },
      {
       "label": "Ridge",
-      "v": 0.7342337477031685
+      "v": 0.7346074573946269
+     },
+     {
+      "label": "Ensemble: mean",
+      "v": 0.7360968708816615
      },
      {
       "label": "Ensemble: IC-weighted",
-      "v": 0.74634196591902
+      "v": 0.7602753622051304
      },
      {
       "label": "Ensemble: trees",
-      "v": 0.7553491052908944
+      "v": 0.7604769158892735
      },
      {
       "label": "Random forest",
-      "v": 0.76328799145696
-     },
-     {
-      "label": "MLP neural net",
-      "v": 0.7641817525220967
+      "v": 0.7620439192301826
      },
      {
       "label": "Logistic",
-      "v": 0.7745892554448774
+      "v": 0.7727989898984878
+     },
+     {
+      "label": "MLP neural net",
+      "v": 0.7746313314179367
      },
      {
       "label": "LightGBM",
-      "v": 0.7746358942472974
+      "v": 0.7821546166503627
      }
     ]
    }
