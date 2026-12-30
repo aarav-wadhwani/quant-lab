@@ -1,205 +1,205 @@
 {
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "mode": "dry run (no orders)",
   "regime": "risk-on",
   "targets": {
     "SPY": 0.65,
-    "GLD": 0.077,
-    "XLE": 0.0685,
-    "QQQ": 0.0668,
-    "XLK": 0.0501,
-    "USO": 0.0457,
-    "SLV": 0.042
+    "XLP": 0.1,
+    "GLD": 0.0626,
+    "XLE": 0.0562,
+    "QQQ": 0.0553,
+    "XLK": 0.0414,
+    "SLV": 0.0346
   },
   "scorecard": [
     {
       "ticker": "SLV",
-      "conviction": 91.4,
-      "mu_bps": 27.6,
-      "hurdle_bps": 6.04,
-      "score": 0.0769,
-      "weight": 0.042
+      "conviction": 83.4,
+      "mu_bps": 16.48,
+      "hurdle_bps": 6.05,
+      "score": 0.0371,
+      "weight": 0.0346
     },
     {
       "ticker": "GLD",
-      "conviction": 93.8,
-      "mu_bps": 14.46,
-      "hurdle_bps": 3.91,
-      "score": 0.0691,
-      "weight": 0.077
-    },
-    {
-      "ticker": "XLK",
-      "conviction": 95.3,
-      "mu_bps": 15.24,
-      "hurdle_bps": 6.77,
-      "score": 0.036,
-      "weight": 0.0501
+      "conviction": 94.1,
+      "mu_bps": 8.84,
+      "hurdle_bps": 3.95,
+      "score": 0.0314,
+      "weight": 0.0626
     },
     {
       "ticker": "QQQ",
-      "conviction": 93.3,
-      "mu_bps": 12.04,
-      "hurdle_bps": 5.79,
-      "score": 0.0355,
-      "weight": 0.0668
+      "conviction": 85.9,
+      "mu_bps": 10.76,
+      "hurdle_bps": 5.78,
+      "score": 0.0283,
+      "weight": 0.0553
+    },
+    {
+      "ticker": "XLK",
+      "conviction": 87.4,
+      "mu_bps": 12.87,
+      "hurdle_bps": 6.77,
+      "score": 0.026,
+      "weight": 0.0414
     },
     {
       "ticker": "XLE",
-      "conviction": 77.9,
-      "mu_bps": 8.76,
+      "conviction": 70.8,
+      "mu_bps": 7.5,
       "hurdle_bps": 3.1,
-      "score": 0.0329,
-      "weight": 0.0685
-    },
-    {
-      "ticker": "USO",
-      "conviction": 68.2,
-      "mu_bps": 10.65,
-      "hurdle_bps": 2.4,
-      "score": 0.032,
-      "weight": 0.0457
-    },
-    {
-      "ticker": "DBA",
-      "conviction": 85.4,
-      "mu_bps": 5.79,
-      "hurdle_bps": 3.65,
-      "score": 0.0294,
-      "weight": 0.0
-    },
-    {
-      "ticker": "DBC",
-      "conviction": 55.1,
-      "mu_bps": 4.72,
-      "hurdle_bps": 2.91,
-      "score": 0.0156,
-      "weight": 0.0
-    },
-    {
-      "ticker": "XLI",
-      "conviction": 54.6,
-      "mu_bps": 6.07,
-      "hurdle_bps": 4.9,
-      "score": 0.0081,
-      "weight": 0.0
-    },
-    {
-      "ticker": "CPER",
-      "conviction": 68.5,
-      "mu_bps": 7.09,
-      "hurdle_bps": 5.91,
-      "score": 0.0081,
-      "weight": 0.0
+      "score": 0.0254,
+      "weight": 0.0562
     },
     {
       "ticker": "XLU",
-      "conviction": 80.6,
-      "mu_bps": 3.67,
-      "hurdle_bps": 3.23,
-      "score": 0.0042,
+      "conviction": 81.5,
+      "mu_bps": 4.26,
+      "hurdle_bps": 3.22,
+      "score": 0.0099,
+      "weight": 0.0
+    },
+    {
+      "ticker": "USO",
+      "conviction": 65.1,
+      "mu_bps": 3.95,
+      "hurdle_bps": 2.4,
+      "score": 0.0059,
       "weight": 0.0
     },
     {
       "ticker": "XLP",
-      "conviction": 58.5,
-      "mu_bps": 2.34,
+      "conviction": 86.2,
+      "mu_bps": 2.7,
       "hurdle_bps": 2.51,
-      "score": -0.002,
+      "score": 0.0023,
+      "weight": 0.1
+    },
+    {
+      "ticker": "CPER",
+      "conviction": 91.7,
+      "mu_bps": 6.11,
+      "hurdle_bps": 5.91,
+      "score": 0.0014,
       "weight": 0.0
     },
     {
-      "ticker": "IWM",
-      "conviction": 60.1,
-      "mu_bps": 3.95,
-      "hurdle_bps": 4.42,
-      "score": -0.0042,
+      "ticker": "DBA",
+      "conviction": 84.5,
+      "mu_bps": 3.43,
+      "hurdle_bps": 3.63,
+      "score": -0.0028,
+      "weight": 0.0
+    },
+    {
+      "ticker": "DBC",
+      "conviction": 62.1,
+      "mu_bps": 2.54,
+      "hurdle_bps": 2.93,
+      "score": -0.0033,
       "weight": 0.0
     },
     {
       "ticker": "XLF",
-      "conviction": 58.1,
-      "mu_bps": 3.15,
+      "conviction": 64.4,
+      "mu_bps": 3.1,
       "hurdle_bps": 3.92,
-      "score": -0.0071,
+      "score": -0.0077,
       "weight": 0.0
     },
     {
       "ticker": "XLV",
-      "conviction": 69.9,
-      "mu_bps": 1.14,
+      "conviction": 75.4,
+      "mu_bps": 1.86,
       "hurdle_bps": 3.17,
-      "score": -0.0206,
+      "score": -0.0133,
+      "weight": 0.0
+    },
+    {
+      "ticker": "XLI",
+      "conviction": 49.6,
+      "mu_bps": 2.55,
+      "hurdle_bps": 4.88,
+      "score": -0.0162,
+      "weight": 0.0
+    },
+    {
+      "ticker": "IWM",
+      "conviction": 36.4,
+      "mu_bps": 2.27,
+      "hurdle_bps": 4.42,
+      "score": -0.019,
       "weight": 0.0
     },
     {
       "ticker": "XLB",
-      "conviction": 43.9,
-      "mu_bps": 1.04,
-      "hurdle_bps": 4.27,
-      "score": -0.0237,
-      "weight": 0.0
-    },
-    {
-      "ticker": "XLRE",
-      "conviction": 65.1,
-      "mu_bps": 1.42,
-      "hurdle_bps": 3.29,
-      "score": -0.0255,
+      "conviction": 49.2,
+      "mu_bps": 1.15,
+      "hurdle_bps": 4.26,
+      "score": -0.0229,
       "weight": 0.0
     },
     {
       "ticker": "XLC",
-      "conviction": 31.5,
-      "mu_bps": 0.74,
-      "hurdle_bps": 4.5,
-      "score": -0.0274,
+      "conviction": 64.9,
+      "mu_bps": 1.16,
+      "hurdle_bps": 4.49,
+      "score": -0.0244,
+      "weight": 0.0
+    },
+    {
+      "ticker": "XLRE",
+      "conviction": 65.6,
+      "mu_bps": 1.38,
+      "hurdle_bps": 3.27,
+      "score": -0.0266,
       "weight": 0.0
     },
     {
       "ticker": "TLT",
-      "conviction": 78.5,
-      "mu_bps": 0.27,
+      "conviction": 77.1,
+      "mu_bps": 0.38,
       "hurdle_bps": 2.4,
-      "score": -0.0334,
+      "score": -0.0318,
       "weight": 0.0
     },
     {
       "ticker": "XLY",
-      "conviction": 36.9,
-      "mu_bps": 0.45,
+      "conviction": 60.0,
+      "mu_bps": 0.3,
       "hurdle_bps": 4.14,
-      "score": -0.0346,
+      "score": -0.0359,
       "weight": 0.0
     },
     {
       "ticker": "IEF",
-      "conviction": 84.3,
-      "mu_bps": 0.24,
+      "conviction": 79.5,
+      "mu_bps": 0.33,
       "hurdle_bps": 2.4,
-      "score": -0.0624,
+      "score": -0.0595,
       "weight": 0.0
     },
     {
       "ticker": "HYG",
-      "conviction": 84.4,
-      "mu_bps": 0.63,
+      "conviction": 81.1,
+      "mu_bps": 0.37,
       "hurdle_bps": 2.64,
-      "score": -0.1105,
+      "score": -0.1246,
       "weight": 0.0
     }
   ],
   "family_weights": {
-    "momentum": 0.417,
+    "momentum": 0.428,
     "volatility": 0.0,
-    "volume": 0.175,
+    "volume": 0.065,
     "cross_asset": 0.0,
-    "macro": 0.408,
+    "macro": 0.507,
     "curve": 0.0
   },
   "equity": null,
   "orders": [],
-  "shadow_days": 3,
+  "shadow_days": 4,
   "sleeve": [
     "QQQ",
     "IWM",
