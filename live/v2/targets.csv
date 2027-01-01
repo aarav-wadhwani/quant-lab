@@ -19,3 +19,13 @@ date,ticker,weight,price,mode
 2026-12-23,XLB,0.149525,49.31,shadow book only
 2026-12-23,XLE,0.036809,61.54,shadow book only
 2026-12-23,XLY,-0.044489,118.39,shadow book only
+2026-12-31,CPER,-0.1,35.84,shadow book only
+2026-12-31,DBA,-0.092261,25.43,shadow book only
+2026-12-31,DBC,0.021171,28.19,shadow book only
+2026-12-31,HYG,-0.029715,75.58,shadow book only
+2026-12-31,QQQ,0.100427,662.52,shadow book only
+2026-12-31,SLV,-0.077737,38.03,shadow book only
+2026-12-31,SPY,0.988986,723.41,shadow book only
+2026-12-31,XLB,0.151107,48.92,shadow book only
+2026-12-31,XLE,0.038309,62.74,shadow book only
+2026-12-31,XLY,-0.000286,116.83,shadow book only
